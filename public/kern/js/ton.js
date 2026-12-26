@@ -28,7 +28,7 @@ export function createTon(o = {}) {
   let ctx = null, G = null, mus = null, tot = false, geladen = null, still = false, fertig = false; const BANK = new Map(), stimmen = new Set(), letzt = new Map(), letztT = new Map(), warn = new Set(), schl = new Map();
   const vol = { musik: 0.7, effekte: 0.9 }, wunsch = { zustand: 'aus', int: 0, karte: 'spiel', seed: 1 }; const ohr = { x: 0, y: 0, z: 0, rx: 1, rz: 0, weit: 14 };
   Object.assign(STUFEN, o.stufen || {}); const T = { ...META, ...(o.klaenge || {}) }, BOGEN = { fx: { ...SPRITES.fx, url: new URL('../assets/snd/fx.mp3', import.meta.url).href }, instr: { ...SPRITES.instr, url: new URL('../assets/snd/instr.mp3', import.meta.url).href } };
-  if (o.bogen) BOGEN.spiel = { ...o.bogen.tabelle, url: o.bogen.datei };
+  if (o.bogen) BOGEN.spiel = { ...o.bogen.tabelle, url: o.bogen.datei }; if (o.stimmen) BOGEN.stimmen = { ...o.stimmen.tabelle, url: o.stimmen.datei };
   const melde = (k, e) => { if (!warn.has(k)) { warn.add(k); console.warn('Ton', k, e?.message || e || ''); } };
   const roh = {}; for (const f in BOGEN) { roh[f] = fetch(BOGEN[f].url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch((e) => { melde(f, e); return null; }); }
   const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
