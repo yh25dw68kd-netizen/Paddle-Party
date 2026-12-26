@@ -67,6 +67,12 @@ export class Rig {
     this.stand = this.ankle + this.legLen * 0.992 - this.hipUp; this.hipW = abs(this.off[B.thighL * 3]);
     this.height = this.stand + (REST[B.head * 3 + 1] - REST[B.hips * 3 + 1]) * t + 0.33 * hd;
   }
+  /** Echter Körper: jedes Geschlecht hat eigene Gelenke G (Meter). Kopf, Hände und Füße liegen in ihrer eigenen Ruhelage und werden passend verkleinert oder vergrößert */
+  setMensch(q) {
+    const s = this.shape = { h: q.h, head: q.kopf, hand: q.hand, foot: q.fuss, belly: 1, girth: 1, torso: 1, arm: 1, leg: 1 }, h = s.h, S = this.S, G = this.gel = new Float64Array(REST), K = this.rest = new Float64Array(REST); for (const k in q.J) { const i = B[k] * 3; for (let j = 0; j < 3; j++) { G[i + j] = q.J[k][j]; if (!/^(head|hand|foot|toe)/.test(k)) K[i + j] = q.J[k][j]; } }
+    for (let i = 0; i < NB; i++) { const n = BONES[i], v = h * (/^(head|jaw|tail)/.test(n) ? s.head : /^hand/.test(n) ? s.hand : /^(foot|toe)/.test(n) ? s.foot : 1), a = i * 9; S.fill(0, a, a + 9); S[a] = S[a + 4] = S[a + 8] = v; if (!i) continue; const p = PAR[i], R_ = /^(jaw|tail|toe)/.test(n) ? K : G, sp = S[p * 9]; for (let r = 0; r < 3; r++) this.off[i * 3 + r] = sp * (R_[i * 3 + r] - R_[p * 3 + r]); }
+    const L = (b) => hypot(this.off[b * 3], this.off[b * 3 + 1], this.off[b * 3 + 2]); this.a1 = L(B.foreL); this.a2 = L(B.handL); this.l1 = L(B.shinL); this.l2 = L(B.footL); this.legLen = this.l1 + this.l2; this.armLen = this.a1 + this.a2; this.ankle = K[B.footL * 3 + 1] * h * s.foot; this.hipUp = this.off[B.thighL * 3 + 1]; this.stand = this.ankle + this.legLen * 0.996 - this.hipUp; this.hipW = abs(this.off[B.thighL * 3]); this.height = this.stand + (G[B.head * 3 + 1] - G[B.hips * 3 + 1]) * h + 0.278 * h * s.head;
+  }
   fk(b, x, y, z) { const p = PAR[b]; eul(T9, 0, x, y, z); mul(this.R, b * 9, this.R, p * 9, T9, 0); this.pos(b); }
   pos(b) { const p = PAR[b] * 3, R = this.R, i = PAR[b] * 9, o = this.off, k = b * 3, X = this.X, a = o[k], c = o[k + 1], e = o[k + 2]; X[k] = X[p] + R[i] * a + R[i + 1] * c + R[i + 2] * e; X[k + 1] = X[p + 1] + R[i + 3] * a + R[i + 4] * c + R[i + 5] * e; X[k + 2] = X[p + 2] + R[i + 6] * a + R[i + 7] * c + R[i + 8] * e; }
   // Zweiknochen-IK: b1,b2 drehen, Endknochen e platzieren; (px,py,pz) Richtung, in die Knie/Ellbogen zeigt

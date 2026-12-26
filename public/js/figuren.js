@@ -1,9 +1,9 @@
 // Padelfiguren: Schlagtechnik, Körperposen, Schläger fest in der Griffhand. Der Arm wird in arm.js nach echten Gelenkgrenzen gelöst.
-import { THREE, AKT, H, P, B, clamp, lerp } from '../kern/js/kern.js'; import { Figur, verfeinere, HAARE } from '../kern/js/figur.js'; import { haarteil } from './haare.js'; import { brillen, FORMEN } from './aussehen.js'; import { Schlagarm, RL, V, ausHand } from './arm.js';
+import { THREE, AKT, H, P, B, clamp, lerp } from '../kern/js/kern.js'; import { Figur, verfeinere, HAARE } from '../kern/js/figur.js'; import { haarteil } from './haare.js'; import { brillen } from './aussehen.js'; import { Schlagarm, RL, V, ausHand } from './arm.js';
 const { sin, cos, PI, hypot, abs, max, min, exp, sqrt, atan2 } = Math; const S = H.S, puls = H.puls, { arme, armL, armR, bein, kopf, rumpf, lage, zu, an } = H; const { nor, add, sub, dot, cross, mix, quer } = V;
 export { RL };
 /** Griffhand und lockere Hand laden, Arme mit Drehknochen verfeinern */
-export async function ladeHaende() { HAARE.bau = haarteil; const j = await (await fetch(new URL('../assets/hand.json', import.meta.url))).json(); verfeinere({ griff_R: j.griff_, griff_L: { ...j.griff_, links: true }, offen_R: j.offen_, offen_L: { ...j.offen_, links: true }, ...brillen() }, FORMEN); Figur.haende = ['offen_L', 'offen_R']; }
+export async function ladeHaende() { HAARE.bau = haarteil; const j = await (await fetch(new URL('../assets/hand.json', import.meta.url))).json(); verfeinere({ griff_R: j.griff_, griff_L: { ...j.griff_, links: true }, offen_R: j.offen_, offen_L: { ...j.offen_, links: true }, ...brillen() }); Figur.haende = ['offen_L', 'offen_R']; }
 // ---------- Körper. Alles für Rechtshänder; Linkshänder werden gespiegelt (a.li). a.tau Zeit bis/seit Treffer, a.vor Ausholzeit, a.seit 1 Vorhand/-1 Rückhand, a.h Trefferhöhe, a.kraft
 const PAARE = [['shL', 'shR'], ['eL', 'eR'], ['fpL', 'fpR'], ['koL', 'koR'], ['wl', 'wr'], ['shfL', 'shfR']], GEGEN = ['hx', 'hipY', 'hipR', 'spY', 'spR', 'chY', 'chR', 'neY', 'neR', 'heY', 'heR'];
 const tausch = (q, i, j) => { const x = q[i]; q[i] = q[j]; q[j] = x; };

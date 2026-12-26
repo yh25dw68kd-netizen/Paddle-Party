@@ -31,23 +31,11 @@ export function entpacke(look) {
   const L = LOOKS[look], b = L.breite || 1; return { haut: Math.min(7, L.haut + 1), haar: typeof L.haar === 'string' ? 7 : [0, 1, 2, 3, 5, 6][L.haar], frisur: finde(FRISUR, L.frisur), bart: finde(BART, L.bart), brille: 0, gesicht: finde(GESICHT, L.kopf), cm: 178, weib: FRAU.has(look) ? 1 : 0, kg: Math.round(77 * (178 / 182) ** 3 * b * b) };
 }
 /** Körperbau: Das Gewicht folgt aus Größe und Umfang, also rechnen wir den Umfang aus beidem zurück */
-export function koerper(cm, kg, weib = 0) { const h = cm / 182, g = Math.min(1.42, Math.max(0.78, Math.sqrt(kg / 77 / (h * h * h)))), dick = Math.max(0, g - 1.04); return { groesse: cm / 100, breite: g, bauch: 1 + Math.min(0.3, dick * 0.75), schulter: 1 - dick * 0.12, kopfG: 0.93 * (1 + (1 - h) * 0.55), beinG: Math.min(1.24, Math.max(0.86, g)), ...(weib ? { schulter: 0.90 - dick * 0.12, huefte: 1.07, bauch: 0.93 + Math.min(0.32, dick * 0.8), handG: 0.93, fussG: 0.94, armG: Math.min(1.28, Math.max(0.84, 0.86 + (g - 1) * 1.1)) } : {}) }; }
-const frau = (kopf, brille) => ({ kopf: kopf + '_w', trikot: 'trikot_w', lippen: 1, extra: brille ? [brille] : [], stoppeln: 0 });
-const weich = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, glocke = (x, m, s) => Math.exp(-((x - m) / s) * ((x - m) / s));
-/** weibliche Kopfform: schmaleres Kinn, feinere Nase und Brauen. Weibliches Trikot: Taille, leichte Brust */
-/** Augenfläche: glatt nach vorn, damit das gezeichnete Auge sauber im Licht liegt */
-const auge = (x, y, z) => { const n = [x * 5, (y - 1.535) * 5, 1], l = Math.hypot(...n); return [x, y, z, ...n.map((v) => v / l), 0.97]; };
-const lid = (x, y, z, stoff) => stoff === 7 || stoff === 12 || (stoff === 0 && z > 0.092 && Math.hypot(Math.abs(x) - 0.037, (y - 1.535) * 1.05) < 0.032);
-const kopfW = (x, y, z, stoff) => { if (lid(x, y, z, stoff)) return auge(x, y, z); if (stoff === 1) { const t = Math.abs(x) - 0.04; return [x * 1.0, 1.5735 + (y - 1.5745) * 0.34 - t * t * 2.2, z - 0.0018]; } const kinn = weich(1.50, 1.39, y) * weich(1.355, 1.385, y); let X = x * (1 - 0.09 * kinn), Z = z; const nase = glocke(y, 1.512, 0.026) * glocke(x, 0, 0.026) * weich(0.118, 0.135, z); Z -= nase * 0.013; X *= 1 - 0.22 * nase; const mund = glocke(y, 1.459, 0.010) * glocke(x, 0, 0.022) * weich(0.07, 0.10, z); Z += mund * 0.004; return [X, y + kinn * 0.004, Z]; };
-const trikotW = (x, y, z) => { const ax = Math.abs(x), rumpf = weich(0.20, 0.165, ax), taille = glocke(y, 1.06, 0.075) * rumpf; let X = x * (1 - 0.13 * taille), Z = z * (1 - 0.10 * taille); Z += 0.030 * glocke(y, 1.195, 0.052) * glocke(ax, 0.066, 0.052) * weich(0.02, 0.08, z); return [X, y, Z]; };
-/** männliche Köpfe: feinere Brauen und Nase als das grobe Ausgangsnetz */
-const kopfM = (x, y, z, stoff) => { if (lid(x, y, z, stoff)) return auge(x, y, z); if (stoff === 1) return [x, 1.5715 + (y - 1.5745) * 0.52, z - 0.0016]; const nase = glocke(y, 1.512, 0.028) * glocke(x, 0, 0.028) * weich(0.118, 0.135, z); return [x * (1 - 0.14 * nase), y, z - nase * 0.006]; };
-/** breiter Kopf: nur Gesicht und Kiefer breiter, der Schädel gleich, damit alle Frisuren sitzen */
-const schaedel = (f) => (x, y, z, st) => { const a = f(x, y, z, st); a[0] *= 1 - 0.072 * weich(1.50, 1.57, y); return a; };
-export const FORMEN = { kn_m1_w: ['kn_m1', kopfW], kn_m2_w: ['kn_m2', schaedel(kopfW)], kn_alt_w: ['kn_alt', kopfW], trikot_w: ['trikot', trikotW], /* zuletzt, weil die Frauenköpfe vom Ausgangsnetz kommen */ kn_m1: ['kn_m1', kopfM], kn_m2: ['kn_m2', schaedel(kopfM)], kn_alt: ['kn_alt', kopfM] };
+export function koerper(cm, kg) { return { cm, kg, groesse: cm / 100 }; }
+const frau = (kopf, brille) => ({ kopf: kopf + '_w', lippen: 1, extra: brille ? [brille] : [], stoppeln: 0 });
 /** look-Zahl → Angaben für Figur.kleide */
 export function figur(look) {
-  look = pruefe(look); if (look < 100) return FRAU.has(look) ? { ...LOOKS[look], ...frau(LOOKS[look].kopf), schulter: 0.90, huefte: 1.07, bauch: 0.93, handG: 0.93, fussG: 0.94 } : LOOKS[look]; const o = entpacke(look), b = BRILLE[o.brille][0];
+  look = pruefe(look); if (look < 100) return FRAU.has(look) ? { ...LOOKS[look], ...frau(LOOKS[look].kopf) } : LOOKS[look]; const o = entpacke(look), b = BRILLE[o.brille][0];
   return { haut: HAUT[o.haut], haar: HAAR[o.haar], frisur: FRISUR[o.frisur][0], bart: BART[o.bart][0], kopf: GESICHT[o.gesicht][0], extra: b ? [b] : [], ...(o.weib ? frau(GESICHT[o.gesicht][0], b) : {}), ...koerper(o.cm, o.kg, o.weib) };
 }
 /** Brillen als eigene Teile am Kopf, gebaut in Ruhelage (Augen auf y 1.535, Gesicht zeigt nach +z) */
