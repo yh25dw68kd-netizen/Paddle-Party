@@ -1,7 +1,7 @@
 // Grafikbühne der Spielefamilie: Renderer, Stimmung (Himmel, Sonne, Nebel, Umgebungslicht), Schatten, Kamera, geteiltes Bild, Güteautomatik
 import * as THREE from '../vendor/three.module.js';
 import { clamp, lerp } from './util.js';
-import { createNach } from './nach.js'; import { createTeile } from './teile.js'; import { ladeFigur, Figur, ZEILEN, beschrifte } from './figur.js';
+import { createNach } from './nach.js'; import { createTeile } from './teile.js'; import { ladeFigur, ladeKopf, Figur, ZEILEN, beschrifte } from './figur.js';
 const QUAL = { spar: { mp: 0.55, msaa: 2, sch: 1024, ao: false }, niedrig: { mp: 1.0, msaa: 2, sch: 1536, ao: false }, mittel: { mp: 1.9, msaa: 4, sch: 2048, ao: true }, hoch: { mp: 3.4, msaa: 4, sch: 3072, ao: true } };
 /** Stimmungen als Grundlage; jedes Spiel überschreibt, was es braucht */
 export const STIMMUNG = {
@@ -12,7 +12,7 @@ export const STIMMUNG = {
 };
 export async function createGfx(canvas, melde = () => {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(1); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setClearColor(0x05070c, 1);
-  const holen = async (u) => { for (let i = 0; ; i++) { try { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); return await r.json(); } catch (e) { if (i >= 2) throw e; await new Promise((f) => setTimeout(f, 400)); } } }; await ladeFigur(await holen(new URL('../assets/spieler.json', import.meta.url).href)); melde(0.5);
+  const holen = async (u) => { for (let i = 0; ; i++) { try { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); return await r.json(); } catch (e) { if (i >= 2) throw e; await new Promise((f) => setTimeout(f, 400)); } } }; await ladeFigur(await holen(new URL('../assets/spieler.json', import.meta.url).href)); melde(0.35); await ladeKopf(await holen(new URL('../assets/kopf.json', import.meta.url).href)); melde(0.5);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1.78, 0.2, 900); scene.fog = new THREE.Fog(0x888888, 60, 240); const nach = createNach(renderer), teile = createTeile(scene);
   const G = { THREE, renderer, scene, cam, nach, teile, zeit: 0, scale: 1, Q: { ...QUAL.hoch }, ansichten: null, fokus: { x: 0, y: 0, z: 0, r: 16 }, dof: null };
   // --- Licht

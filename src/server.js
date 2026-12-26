@@ -14,7 +14,7 @@ export default {
 };
 
 /** Aussehen als eine Zahl, siehe public/js/aussehen.js */
-const look = (v) => (Number.isInteger(v) && ((v >= 0 && v < 12) || (v >= 100 && v <= 310689891)) ? v : 0);
+const look = (v) => (Number.isInteger(v) && ((v >= 0 && v < 12) || (v >= 100 && v <= 310689891) || (v >= 400000000 && v <= 2064409599)) ? v : 0);
 const zahl = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d), text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n) : '');
 export class Raum extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.tempo = new WeakMap(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
