@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Paddle Party</title>
+<meta name="description" content="Padel fürs Handy: laufen, schlagen, übers Glas spielen. Allein gegen die KI oder online mit Freunden, ohne Anmeldung.">
+<meta property="og:title" content="Paddle Party"><meta property="og:description" content="Padel fürs Handy. Link öffnen, Namen eingeben, mitspielen."><meta property="og:image" content="/bild/vorschau.jpg"><meta property="og:type" content="website">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="bild/icon-180.png"><meta name="apple-mobile-web-app-title" content="Paddle Party"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c2230">
+<link rel="icon" href="bild/icon-180.png">
+<link rel="preload" href="kern/assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/party.css">
+<script src="kern/js/daten.js"></script>
+<link rel="modulepreload" href="kern/vendor/three.core.min.js"><link rel="modulepreload" href="kern/vendor/three.module.js">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="lade" aria-hidden="true"><b>0</b></div>
+<div id="spiel" class="weg">
+  <div id="hud"></div>
+  <div id="marken"></div>
+  <div class="stick"><i></i></div>
+  <div class="schlag"><span class="pfeil"></span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="kraft" cx="50" cy="50" r="44" pathLength="1"/></svg><b></b></div>
+  <div id="hilfe"></div>
+</div>
+<main id="ui"></main>
+<div id="blatt" hidden></div>
+<div id="zettel" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
