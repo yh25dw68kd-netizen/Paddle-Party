@@ -1,4 +1,4 @@
-// Aussehen einer Figur. Alles steckt in einer einzigen Zahl ("look"), damit es ohne Umbau durch Lobby, Rangliste und Speicher wandert.
+import { PALA } from './pala.js'; // Aussehen einer Figur. Alles steckt in einer einzigen Zahl ("look"), damit es ohne Umbau durch Lobby, Rangliste und Speicher wandert.
 // 0 bis 11: fertige Gesichter aus dem Baukasten. Ab 100: selbst gebaute Figur.
 /** die zwölf fertigen Gesichter der Figuren (hier noch einmal, damit die Oberfläche nicht auf die 3D-Teile warten muss) */
 const LOOKS = [
@@ -20,19 +20,21 @@ export const kleidung = (i) => { const [, oben, oben2, muster, kragen, hose, stu
 const FRAU = new Set([1, 4, 7, 10]);
 export const CM = [150, 205], KG = [45, 130];
 // Feste Plätze je Merkmal, damit neue Frisuren oder Bärte gespeicherte Figuren nicht verändern
-const FELD = [['haut', 8], ['haar', 10], ['frisur', 20], ['bart', 12], ['brille', 3], ['gesicht', 3], ['cm', 56, 150], ['kg', 86, 45], ['weib', 2]], AB = 400000000, FELD3 = [...FELD, ['outfit', 16]], AB3 = 3000000000;
+const FELD = [['haut', 8], ['haar', 10], ['frisur', 20], ['bart', 12], ['brille', 3], ['gesicht', 3], ['cm', 56, 150], ['kg', 86, 45], ['weib', 2]], AB = 400000000, FELD3 = [...FELD, ['outfit', 16]], AB3 = 3000000000, FELD4 = [...FELD3, ['schlaeger', 20]], AB4 = 100000000000;
 /** erste Fassung (26. Dezember 2026): andere Reihenfolge, weniger Bärte. Wird beim Lesen übersetzt */
 const FELD1 = [['haut', 8], ['haar', 8], ['frisur', 14], ['bart', 4], ['brille', 3], ['gesicht', 3], ['cm', 56, 150], ['kg', 86, 45], ['weib', 2]], F1 = [null, 'h_kurz', 'h_flat', 'h_seite', 'h_wirr', 'h_wirr2', 'h_locken', 'h_lang', 'h_zopf', 'h_flecht', 'h_dutt', 'h_iro', 'h_straehnen', 'h_kranz'], B1 = [null, 'b_schnauz', 'b_ziege', 'b_voll'];
-const menge = (F) => F.reduce((p, f) => p * f[1], 1), MAX1 = 100 + menge(FELD1) - 1; const MAX2 = AB + menge(FELD) - 1; export const MAX = AB3 + menge(FELD3) - 1;
+const menge = (F) => F.reduce((p, f) => p * f[1], 1), MAX1 = 100 + menge(FELD1) - 1; const MAX2 = AB + menge(FELD) - 1; const MAX3 = AB3 + menge(FELD3) - 1; export const MAX = AB4 + menge(FELD4) - 1;
 const finde = (L, n) => Math.max(0, L.findIndex((e) => e[0] === (n ?? null)));
 const zahl = (v) => (typeof v === 'number' && isFinite(v) ? Math.trunc(v) : 0);
 /** gültige look-Zahl oder 0 */
-export const pruefe = (v) => { v = zahl(v); return v < 0 || v > MAX || (v > 11 && v < 100) || (v > MAX1 && v < AB) || (v > MAX2 && v < AB3) ? 0 : v; };
-export const packe = (o) => { let n = 0, k = 1; for (const [f, m, ab = 0] of FELD3) { n += Math.min(m - 1, Math.max(0, zahl(o[f]) - ab)) * k; k *= m; } return n + AB3; };
+export const pruefe = (v) => { v = zahl(v); return v < 0 || v > MAX || (v > 11 && v < 100) || (v > MAX1 && v < AB) || (v > MAX2 && v < AB3) || (v > MAX3 && v < AB4) ? 0 : v; };
+export const packe = (o) => { let n = 0, k = 1; for (const [f, m, ab = 0] of FELD4) { n += Math.min(m - 1, Math.max(0, zahl(o[f]) - ab)) * k; k *= m; } return n + AB4; };
+/** nur der Mensch, ohne Outfit und Schläger: Gang, Stil und Schuhe hängen daran, nicht an dem, was er gerade trägt */ export const mensch = (look) => { look = pruefe(look); return look >= AB4 ? AB + (look - AB4) % menge(FELD) : look >= AB3 ? AB + (look - AB3) % menge(FELD) : look; };
+/** Schläger, solange noch keiner gewählt ist */ const leih = (look) => (Math.imul((look % 4294967296) ^ 0x2f3d, 2246822519) >>> 9) % PALA.length;
 /** look-Zahl → Bauteile. Fertige Gesichter werden in die nächstliegende eigene Figur übersetzt */
 export function entpacke(look) {
-  look = pruefe(look); const o = {}; if (look >= 100) { const alt = look < AB, neu = look >= AB3; let n = look - (alt ? 100 : neu ? AB3 : AB); for (const [f, m, ab = 0] of alt ? FELD1 : neu ? FELD3 : FELD) { o[f] = n % m + ab; n = Math.floor(n / m); } if (alt) { o.frisur = finde(FRISUR, F1[o.frisur]); o.bart = finde(BART, B1[o.bart]); } o.haut = Math.min(o.haut, HAUT.length - 1); o.haar = Math.min(o.haar, HAAR.length - 1); o.frisur = Math.min(o.frisur, FRISUR.length - 1); o.bart = Math.min(o.bart, BART.length - 1); if (!neu) o.outfit = vorgabe(look); return o; }
-  const L = LOOKS[look], b = L.breite || 1; return { haut: Math.min(7, L.haut + 1), haar: typeof L.haar === 'string' ? 7 : [0, 1, 2, 3, 5, 6][L.haar], frisur: finde(FRISUR, L.frisur), bart: finde(BART, L.bart), brille: 0, gesicht: finde(GESICHT, L.kopf), cm: 178, weib: FRAU.has(look) ? 1 : 0, outfit: vorgabe(look), kg: Math.round(77 * (178 / 182) ** 3 * b * b) };
+  look = pruefe(look); const o = {}; if (look >= 100) { const alt = look < AB, neu = look >= AB3, mit = look >= AB4; let n = look - (alt ? 100 : mit ? AB4 : neu ? AB3 : AB); for (const [f, m, ab = 0] of alt ? FELD1 : mit ? FELD4 : neu ? FELD3 : FELD) { o[f] = n % m + ab; n = Math.floor(n / m); } if (alt) { o.frisur = finde(FRISUR, F1[o.frisur]); o.bart = finde(BART, B1[o.bart]); } o.haut = Math.min(o.haut, HAUT.length - 1); o.haar = Math.min(o.haar, HAAR.length - 1); o.frisur = Math.min(o.frisur, FRISUR.length - 1); o.bart = Math.min(o.bart, BART.length - 1); if (!neu) o.outfit = vorgabe(look); o.schlaeger = mit ? o.schlaeger % PALA.length : leih(look); return o; }
+  const L = LOOKS[look], b = L.breite || 1; return { haut: Math.min(7, L.haut + 1), haar: typeof L.haar === 'string' ? 7 : [0, 1, 2, 3, 5, 6][L.haar], frisur: finde(FRISUR, L.frisur), bart: finde(BART, L.bart), brille: 0, gesicht: finde(GESICHT, L.kopf), cm: 178, weib: FRAU.has(look) ? 1 : 0, outfit: vorgabe(look), schlaeger: leih(look), kg: Math.round(77 * (178 / 182) ** 3 * b * b) };
 }
 /** Körperbau: Das Gewicht folgt aus Größe und Umfang, also rechnen wir den Umfang aus beidem zurück */
 export function koerper(cm, kg) { return { cm, kg, groesse: cm / 100 }; }

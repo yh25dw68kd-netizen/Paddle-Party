@@ -14,7 +14,7 @@ export default {
 };
 
 /** Aussehen als eine Zahl, siehe public/js/aussehen.js */
-const look = (v) => (Number.isInteger(v) && ((v >= 0 && v < 12) || (v >= 100 && v <= 310689891) || (v >= 400000000 && v <= 2064409599) || (v >= 3000000000 && v <= 29630553599)) ? v : 0);
+const look = (v) => (Number.isInteger(v) && ((v >= 0 && v < 12) || (v >= 100 && v <= 310689891) || (v >= 400000000 && v <= 2064409599) || (v >= 3000000000 && v <= 29630553599) || (v >= 100000000000 && v < 632611072000)) ? v : 0);
 const zahl = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d), text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n) : '');
 const MAIL = /^[^\s@]{1,64}@[^\s@]{1,120}\.[^\s@]{2,24}$/, TOK = /^[0-9a-f]{64}$/, hex = (a) => [...new Uint8Array(a)].map((b) => b.toString(16).padStart(2, '0')).join('');
 /** Das Passwort selbst kommt hier nie an: Das Gerät schickt einen aufwendig daraus berechneten Wert, gespeichert wird davon nur ein gesalzener Prüfwert */

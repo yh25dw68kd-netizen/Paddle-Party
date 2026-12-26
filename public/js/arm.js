@@ -24,7 +24,7 @@ export class Schlagarm {
     // Brustkorbachsen (gespiegelt für links)
     const ch = (c) => (c ? [R[cb + c] * m, R[cb + 3 + c], R[cb + 6 + c]] : [R[cb], R[cb + 3] * m, R[cb + 6] * m]), cx = ch(0), cy = ch(1), cz = ch(2);
     // Schulterblatt geht mit: hoch bei erhobenem Arm, nach vorn beim Greifen
-    { const S = this.sp([X[ab * 3], X[ab * 3 + 1], X[ab * 3 + 2]]), G = add(P, A, -RL), v = sub(G, S), l = max(0.2, len(v)); const y = dot(v, cy) / l, z = dot(v, cz) / l, x = dot(v, cx) / l, w = clamp(l / lang, 0.4, 1.1); const zh = clamp((y + 0.25) * (y < -0.25 ? 0.30 : 0.42) * w, -0.21, 0.50), zv = clamp(z * 0.24 * w + max(0, x) * 0.22, -0.22, 0.42), k = 1 - exp(-26 * dt); this.heb += (zh - this.heb) * k; this.vorn += (zv - this.vorn) * k; rig.fk(B['cla' + s], 0, this.vorn * m, -this.heb * m); rig.pos(ab); }
+    { const S = this.sp([X[ab * 3], X[ab * 3 + 1], X[ab * 3 + 2]]), G = add(P, A, -RL), v = sub(G, S), l = max(0.2, len(v)); const y = dot(v, cy) / l, z = dot(v, cz) / l, x = dot(v, cx) / l, w = clamp(l / lang, 0.4, 1.1); const zh = clamp((y + 0.25) * (y < -0.25 ? -0.12 : 0.42) * w, -0.21, 0.50), zv = clamp(z * 0.24 * w + max(0, x) * 0.22, -0.22, 0.42), k = 1 - exp(-26 * dt); this.heb += (zh - this.heb) * k; this.vorn += (zv - this.vorn) * k; rig.fk(B['cla' + s], 0, this.vorn * m, -this.heb * m); rig.pos(ab); }
     const S = this.sp([X[ab * 3], X[ab * 3 + 1], X[ab * 3 + 2]]); const o = [GR.d * hs, GR.t * hs, GR.n * hs];
     const kopf = this.sp([X[B.head * 3] + R[B.head * 9 + 1] * 0.10, X[B.head * 3 + 1] + 0.10, X[B.head * 3 + 2] + R[B.head * 9 + 7] * 0.10]);
     // Suche: phi = Ellbogen um die Achse Schulter–Handgelenk, psi = Schläger um die Flächennormale

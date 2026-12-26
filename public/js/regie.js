@@ -66,10 +66,22 @@ export class Truppe {
   zumStuhl(p, tempo = z(1.15, 1.6)) { const c = p.platz, x = c.x + sin(c.rot) * 0.52; p.geh(this.weg(p, x, c.z), tempo); p.sitzt = true; }
   frei(q) { return q && !q.mit && q.istDa; }
   /** Alle raus zu den Rucksäcken, dort macht jeder etwas anderes */
-  raus(versatz = 0.5) { this.art = 'pause'; this.gr = null; this.P.forEach((p, i) => { p.an = true; p.mit = null; p.gruesst = false; p.zB = p.schl = null; p.lass(); p.wart = i * versatz * random(); p.ruhe = 0; p.nr = 0; p.dreh = null; }); }
+  raus(versatz = 0.5, ort = null) { this.art = 'pause'; this.gr = null; this.kreis = ort && this.P.length > 1 ? this.neuerKreis(ort) : null; this.P.forEach((p, i) => { p.an = true; p.mit = null; p.gruesst = false; p.zB = p.schl = null; p.lass(); p.wart = i * versatz * random(); p.ruhe = 0; p.nr = 0; p.dreh = null; }); }
+  /** Locker im Kreis: jeder hat seinen Platz, keiner steht wie abgezirkelt. ort: {x, z, holen(i) → erst zur Flasche?} */
+  neuerKreis(ort) { const n = this.P.length, r = n > 2 ? 0.98 : 0.66, w0 = ort.w ?? PI / 4; return { ...ort, dran: 1.2, rede: null, L: this.P.map((p, i) => { const w = w0 + i * 2 * PI / n + (random() - 0.5) * 0.30, q = r * z(0.92, 1.10); return { w, x: ort.x + sin(w) * q, z: ort.z + cos(w) * q, holt: ort.holen ? ort.holen(i) : random() < 0.75, da: false, los: false, trank: z(0.5, 4) }; }) }; }
+  kreisSchritt(p, i, dt) {
+    const K = this.kreis, k = K.L[i]; if (!k.los) { k.los = true; p.sitzt = false; if (k.holt) { const c = p.platz, x = c.x + sin(c.rot) * 0.42; p.geh(this.weg(p, x, c.z + 0.35), z(2.7, 3.2)); } else { const W = this.weg(p, k.x, k.z); p.geh(W, W.length > 1 ? z(2.9, 3.3) : z(1.8, 2.2)); } return; }
+    if (!p.istDa) return; if (k.holt) { if (k.nimmt == null) { k.nimmt = z(0.35, 0.7); p.vor = 0.8; } if ((k.nimmt -= dt) < 0) { k.holt = false; k.flasche = true; p.vor = 0; if (random() < 0.6) p.tu('trink', 1.4); p.geh(this.weg(p, k.x, k.z), z(2.3, 2.7)); } return; }
+    // angekommen: zur Mitte schauen, mit dem Kopf zum Redner
+    if (!k.da) { k.da = true; p.ruhe = z(0.2, 1); if (k.flasche) K.flaschen = true; } const R = K.rede != null && K.rede !== i ? this.P[K.rede] : null, zm = atan2(K.x - p.x, K.z - p.z), zr = R ? atan2(R.px - p.x, R.pz - p.z) : zm; p.dreh = zm + clamp(wk(zm, zr), -0.45, 0.45); if (R) p.blick = R; else if (K.rede === i) { if ((k.schau = (k.schau || 0) - dt) < 0) { k.schau = z(0.9, 2.2); const L = this.P.filter((q) => q !== p); p.blick = aus(L); } } else p.blick = this.P[(i + 1) % this.P.length];
+    p.vor = K.rede === i ? 0.25 : 0; if (K.rede === i) return; k.trank -= dt; if (!p.tat && k.trank < 0) { const w = random(); if ((k.flasche || K.flaschen) && w < 0.72) { p.tu('trink', aus([4.2, 4.2, 8.4])); k.trank = p.tatD + z(2.5, 8); } else if (w < 0.86) { p.tu('tuch', z(2.6, 4)); k.trank = p.tatD + z(3, 9); } else { p.tu('red', z(1.0, 1.8)); p.laut = 0.6; k.trank = z(3, 7); } }
+  }
+  /** Einer redet, die anderen hören zu, nicken, antworten */
+  redeSchritt(dt) { const K = this.kreis, da = this.P.map((p, i) => i).filter((i) => K.L[i].da && this.P[i].istDa); if (da.length < 2) { K.rede = null; return; } if ((K.dran -= dt) > 0) return; const L = da.filter((i) => i !== K.rede && this.P[i].tat !== 'trink'); if (!L.length || random() < 0.16) { K.rede = null; K.dran = z(0.5, 1.4); return; } const i = aus(L), d = z(2.0, 5.2); K.rede = i; K.dran = d * z(0.85, 1.05); const p = this.P[i]; p.tu('red', d); p.laut = 1; if (random() < 0.35 && L.length > 1) { const q = this.P[aus(L.filter((j) => j !== i))]; if (!q.tat) { q.tu('red', d * 0.4); q.laut = 0.3; } } }
   /** Zurück auf den Platz: ziel(i) → [x, z, rot] */
   rein(ziel, tempo = 3.2) { this.art = 'rein'; this.ziel = ziel; this.gr = null; this.P.forEach((p, i) => { p.an = true; p.mit = null; p.gruesst = false; p.zB = p.schl = null; p.lass(); p.vor = 0; p.wart = i * 0.12; const [x, zz] = ziel(i); p.geh(this.weg(p, x, zz), tempo * z(0.94, 1.08)); }); }
   get alleDrin() { return this.P.every((p) => !p.an); }
+  /** Treffpunkt am Platzrand bei der eigenen Tür */ kreisOrt() { return { x: this.s * (this.hx - 1.9), z: (random() < 0.5 ? -1 : 1) * z(2.2, 3.2), w: random() * 6 }; }
   /** Partie vorbei: zuerst der Mitspieler, dann über dem Netz jeder Gegner, danach raus */
   gruss(teams) {
     this.art = 'gruss'; const T = [0, 1].map((t) => this.P.filter((_, i) => teams[i] === t)), R = []; if (T[0].length > 1) R.push([[T[0][0], T[0][1]], [T[1][0], T[1][1]]]); if (T[0].length > 1) R.push([[T[0][0], T[1][0]], [T[0][1], T[1][1]]], [[T[0][0], T[1][1]], [T[0][1], T[1][0]]]); else R.push([[T[0][0], T[1][0]]]);
@@ -77,7 +89,7 @@ export class Truppe {
   }
   grussSchritt(dt, klang) {
     const g = this.gr; if (g.i < 0 || g.L.every((e) => e.t > 1.05)) {
-      if (++g.i >= g.R.length) { for (const p of this.P) { p.gruesst = false; p.zB = p.schl = null; p.rueck = false; } this.raus(0.9); return; }
+      if (++g.i >= g.R.length) { for (const p of this.P) { p.gruesst = false; p.zB = p.schl = null; p.rueck = false; } this.raus(0.9, this.kreisOrt()); return; }
       g.t = 0; g.L = g.R[g.i].map(([p, q], n) => { const netz = p.z * q.z < 0 || g.i > 0 || this.P.length < 3; let mx, mz, ux = 0, uz = 1; if (netz) { const mitte = g.R[g.i].length > 1 ? (n ? -1 : 1) : 0; mx = mitte ? (abs(p.x) + abs(q.x) > 0.5 && g.i > 1 ? -mitte : mitte) * min(1.1, this.hx * 0.3) : clamp((p.x + q.x) / 2, -1.5, 1.5); mz = 0; if (p.z < 0) [p, q] = [q, p]; uz = -1; } else { mx = clamp((p.x + q.x) / 2, -this.hx + 1.2, this.hx - 1.2); mz = (p.z + q.z) / 2; mz = (mz < 0 ? -1 : 1) * clamp(abs(mz), 1.6, 8); const l = hypot(q.x - p.x, q.z - p.z) || 1; ux = (q.x - p.x) / l; uz = (q.z - p.z) / l; }
         const ab = netz ? 0.56 : 0.50; for (const [a, s] of [[p, -1], [q, 1]]) { a.zB = a.schl = null; a.gruesst = false; a.geh([[mx + ux * ab * s, mz + uz * ab * s]], z(1.5, 2.1)); a.gr = atan2(-ux * s, -uz * s); } return { p, q, mx, mz, ux, uz, netz, t: -1, seit: 0, art: aus(netz ? ['tief', 'faust', 'tief', 'schlaeger', 'spitzen'] : ['high', 'tief', 'high', 'faust', 'schlaeger']) }; });
     }
@@ -91,8 +103,8 @@ export class Truppe {
     }
     const w = random(), n = p.nr++; p.blick = null; if (n === 0 || w < 0.30) { this.zumStuhl(p); if (n === 0 && random() < 0.55) { p.sitzt = random() < 0.6; } p.ruhe = 0.3; p.nach = n === 0 ? aus(['trink', 'tuch', 'trink']) : null; return; }
     const q = aus(P.filter((x) => x !== p && this.frei(x) && !x.sitzt && x.art !== 'weg')); if (q && w < 0.62) { const mx = s * (H + z(2.2, 3.4)), mz = z(-3.2, 3.2), d = z(8, 18); p.mit = q; q.mit = p; p.geh(this.weg(p, mx, mz - 0.52), 1.3); q.geh(this.weg(q, mx + z(-0.2, 0.2), mz + 0.52), 1.3); p.redT = q.redT = d; p.ruhe = q.ruhe = d + 8; p.dranT = 0; return; }
-    if (w < 0.76) { p.geh(this.weg(p, s * (H + z(3.2, 4.6)), z(-6, 6)), z(1.0, 1.5)); p.dreh_ = s * PI / 2 + z(-0.4, 0.4); p.blick = { x: s * (H + 14), y: 1, z: z(-5, 5) }; p.nach = random() < 0.4 ? 'trink' : null; p.ruhe = z(6, 14); return; }
-    if (w < 0.88) { p.geh(this.weg(p, s * (H + z(2.4, 4.4)), z(-5.5, 5.5)), z(0.8, 1.1)); p.nach = 'ohr'; p.ruhe = z(9, 18); p.streift = true; return; }
+    if (w < 0.76) { p.geh(this.weg(p, s * (H + z(2.4, 3.3)), z(-6, 6)), z(1.0, 1.5)); p.dreh_ = s * PI / 2 + z(-0.4, 0.4); p.blick = { x: s * (H + 14), y: 1, z: z(-5, 5) }; p.nach = random() < 0.4 ? 'trink' : null; p.ruhe = z(6, 14); return; }
+    if (w < 0.88) { p.geh(this.weg(p, s * (H + z(2.2, 3.4)), z(-5.5, 5.5)), z(0.8, 1.1)); p.nach = 'ohr'; p.ruhe = z(9, 18); p.streift = true; return; }
     p.nach = aus(['tipp', 'tuch', 'trink']); p.ruhe = z(5, 9);
   }
   /** ein Bild. klang(id, x, z) für Handschlag und Co. */
@@ -100,12 +112,13 @@ export class Truppe {
     if (this.art === 'gruss') this.grussSchritt(dt, klang);
     for (let i = 0; i < this.P.length; i++) {
       const p = this.P[i]; if (!p.an) continue; if (p.wart > 0) { p.wart -= dt; p.schritt(dt); continue; }
-      if (this.art === 'pause') {
+      if (this.art === 'pause' && this.kreis) this.kreisSchritt(p, i, dt);
+      else if (this.art === 'pause') {
         if (p.mit) { const q = p.mit; if (p.istDa && q.istDa) { p.dreh = atan2(q.x - p.x, q.z - p.z); p.blick = q; p.redT -= dt; if (p.dranT != null) { p.dranT -= dt; if (p.dranT < 0) { const [a, b] = random() < 0.5 ? [p, q] : [q, p]; const d = z(2.2, 5); a.tu('red', d); a.laut = 1; if (b.tat === 'red') b.lass(); if (random() < 0.3) b.tu('trink', 4.2); p.dranT = d * z(0.8, 1.1); } } if (p.redT < 0) { p.mit = q.mit = null; p.ruhe = z(0.3, 1.5); q.ruhe = z(1, 4); p.blick = q.blick = null; } } }
-        else if (p.istDa) { if (p.nach && (!p.sitzt || p.act.sitz > 0.9)) { p.tu(p.nach, { trink: 4.2, tuch: z(3, 4.6), ohr: 60, tipp: z(6, 12) }[p.nach]); if (p.nach === 'ohr') { p.tatT = p.tatD = max(4, p.ruhe); p.laut = 1; } p.nach = null; } if (p.dreh_ != null) { p.dreh = p.dreh_; p.dreh_ = null; } if (p.streift && p.w.ohr > 0.9 && random() < dt * 0.35) p.geh([[clamp(p.x + z(-1.4, 1.4), this.s > 0 ? this.hx + 2 : -this.hx - 5, this.s > 0 ? this.hx + 5 : -this.hx - 2), clamp(p.z + z(-1.6, 1.6), -6, 6)]], 0.8); if ((p.ruhe -= dt) < 0) { p.streift = false; this.weiter(p); } } }
+        else if (p.istDa) { if (p.nach && (!p.sitzt || p.act.sitz > 0.9)) { p.tu(p.nach, { trink: 4.2, tuch: z(3, 4.6), ohr: 60, tipp: z(6, 12) }[p.nach]); if (p.nach === 'ohr') { p.tatT = p.tatD = max(4, p.ruhe); p.laut = 1; } p.nach = null; } if (p.dreh_ != null) { p.dreh = p.dreh_; p.dreh_ = null; } if (p.streift && p.w.ohr > 0.9 && random() < dt * 0.35) p.geh([[clamp(p.x + z(-1.4, 1.4), this.s > 0 ? this.hx + 2 : -this.hx - 3.6, this.s > 0 ? this.hx + 3.6 : -this.hx - 2), clamp(p.z + z(-1.6, 1.6), -6, 6)]], 0.8); if ((p.ruhe -= dt) < 0) { p.streift = false; this.weiter(p); } } }
       else if (this.art === 'rein') { const [x, zz, rot] = this.ziel(i); if (p.weg.length === 1) { p.weg[0][0] = x; p.weg[0][1] = zz; } if (!p.weg.length || hypot(p.x - x, p.z - zz) < 0.12) { p.dreh = rot; if (hypot(p.x - x, p.z - zz) < 0.16 && p.v < 0.7) p.an = false; else if (!p.weg.length) p.geh([[x, zz]], p.tempo); } }
       p.act.laut = p.laut || 0; p.meide = this.mf ||= (q, x, y, v) => this.meide(q, x, y, v); p.schritt(dt);
-    } this.koerper(dt);
+    } if (this.art === 'pause' && this.kreis) this.redeSchritt(dt); this.koerper(dt);
   }
 }
 /** Hand- und Schlägerziele beim Abklatschen; t 0..1, Berührung bei 0.36 */

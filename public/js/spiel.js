@@ -1,6 +1,6 @@
 // Verbindet Spielkern und Netz. Jedes Gerät sieht sich selbst vorne: wer im zweiten Team spielt, rechnet alles um 180° gedreht.
 // Wer schlägt, entscheidet über seinen Schlag sofort am eigenen Gerät. Punkte zählt der Gastgeber.
-import { seite, formatVon } from './match.js';
+import { pruefeSturz } from './sturzwahl.js'; import { seite, formatVon } from './match.js';
 const r3 = (v) => Math.round(v * 1e3) / 1e3, PI = Math.PI;
 export function onlinePartie(B, L, sp, ichId, o) {
   const ak = sp.ak, ich = ak.find((a) => a.id === ichId), q = ich.team ? -1 : 1, T = (t) => (q < 0 ? 1 - t : t); let m = null, z0 = null, warte = [], fertig = false;
@@ -11,7 +11,7 @@ export function onlinePartie(B, L, sp, ichId, o) {
   const nimm = (d) => m.nimmStand(d, q < 0), vorher = () => { const s = m.vorP; if (q > 0) return s; const w = m.stand(); m.nimmStand(s); const r = m.stand(true); m.nimmStand(w); return r; };
   // ---------- senden
   const sende = (art, d) => {
-    if (fertig) return; if (art === 'aushol' && !d.a.fern) L.ereignis('S', { i: d.a.i, nr: m.nr, s: packS(d.s) }); else if (art === 'luft' && !d.a.fern) L.ereignis('L', { i: d.a.i, nr: m.nr }); else if ((art === 'sturz' || art === 'stolper' || art === 'koerpernetz') && !d.a.fern) L.ereignis('R', { i: d.a.i, nr: m.nr, w: art, v: r3(d.v || 0) });
+    if (fertig) return; if (art === 'aushol' && !d.a.fern) L.ereignis('S', { i: d.a.i, nr: m.nr, s: packS(d.s) }); else if (art === 'luft' && !d.a.fern) L.ereignis('L', { i: d.a.i, nr: m.nr }); else if ((art === 'sturz' || art === 'stolper' || art === 'koerpernetz') && !d.a.fern) L.ereignis('R', { i: d.a.i, nr: m.nr, w: art, v: r3(d.v || 0), x: r3(d.nx || 0), z: r3(d.nz || 0), f: d.w || 0 });
     else if (art === 'schlag' && !d.fern) { const b = m.ball; L.ereignis('H', { i: d.a.i, nr: m.nr, n: m.n, sl: m.schlaege - 1, b: [b.x * q, b.y, b.z * q, b.vx * q, b.vy, b.vz * q, b.wx * q, b.wy, b.wz * q, b.s], k: d.k, sk: d.s.k, art: d.s.art, seit: d.s.seit, p: r3(d.p), perf: d.perfekt ? 1 : 0, tempo: r3(d.tempo), auf: d.k === 'aufschlag' ? 1 : 0, v: m.versuch }); }
     else if (m.fuehrt) { if (art === 'aufbau') L.ereignis('Z', stand()); else if (art === 'bereit') L.ereignis('A', { nr: m.nr }); else if (art === 'punkt') L.ereignis('P', { nr: m.nr, team: T(d.team), grund: d.grund, a: d.a ? d.a.i : -1, gut: d.gut ? 1 : 0, vor: vorher() }); else if (art === 'let') L.ereignis('N', { nr: m.nr }); else if (art === 'seite') L.ereignis('Q', { nr: m.nr, li: d.li ? 1 : 0 }); else if (art === 'fehler') L.ereignis('F', { nr: m.nr, grund: d.grund }); }
   };
@@ -21,7 +21,7 @@ export function onlinePartie(B, L, sp, ichId, o) {
     if (d.nr < m.nr) return true; if (d.nr > m.nr) return false; const a = m.a[d.i];
     if (art === 'S') { if (a?.fern) { a.schlag = ausS(d.s); if (a.schlag.art === 'aufschlag') { const b = m.ball; m.zu = 'aufschlag'; b.y = 1.02; b.vy = 0; b.tot = false; b.raus = false; } m.melde('aushol', { a, s: a.schlag }); } }
     else if (art === 'L') { if (a?.fern) { a.schlag = null; a.nach = 0.45; m.melde('luft', { a }); } }
-    else if (art === 'R') { if (a?.fern) { if (d.w === 'koerpernetz') { m.melde('koerpernetz', { a, v: +d.v || 3 }); if (m.fuehrt) m.punkt(1 - a.team, 'Netzberührung', a); } else if (d.w === 'sturz' || d.w === 'stolper') { if (d.w === 'sturz') { a.schlag = null; a.liegt = 1.25; } m.melde(d.w, { a, nx: 0, nz: 0 }); } } }
+    else if (art === 'R') { if (a?.fern) { if (d.w === 'koerpernetz') { m.melde('koerpernetz', { a, v: +d.v || 3 }); if (m.fuehrt) m.punkt(1 - a.team, 'Netzberührung', a); } else if (d.w === 'sturz' || d.w === 'stolper') { const w = d.w === 'sturz' ? pruefeSturz(d.f) || { sorte: 'vorn', s: 1, dur: 1.9 } : null; if (w) { a.schlag = null; m.legHin(a, w); a.liegt -= 0.08; } m.melde(d.w, { a, nx: +d.x || 0, nz: +d.z || 0, v: +d.v || 2.5, w }); } } }
     else if (art === 'H') { if (d.n > m.n && d.n - m.n < 240) return false; /* unsere Uhr ist noch nicht so weit */ if (a?.fern && Array.isArray(d.b) && d.b.length === 10 && d.b.every(Number.isFinite)) { const b = d.b; m.fernTreffer({ ...d, perf: !!d.perf, auf: !!d.auf, b: [b[0] * q, b[1], b[2] * q, b[3] * q, b[4], b[5] * q, b[6] * q, b[7], b[8] * q, b[9]] }); } }
     else if (vomHost && !m.fuehrt) { if (art === 'A') { if (m.zu === 'vorbereitung') m.bereitFest(); } else if (art === 'P') { if (m.zu !== 'punkt') { m.zu = 'ballwechsel'; m.offen = null; if (d.vor && typeof d.vor === 'object') nimm(d.vor); m.punktFest(T(d.team), String(d.grund).slice(0, 40), m.a[d.a] || null, !!d.gut); } } else if (art === 'F') { if (m.zu !== 'punkt') { m.zu = 'ballwechsel'; m.fehlerFest(String(d.grund).slice(0, 40)); } } else if (art === 'N') { if (m.zu !== 'punkt') { m.zu = 'ballwechsel'; m.letFest(); } } else if (art === 'Q') m.waehleSeite(!!d.li); } else if (art === 'W' && m.fuehrt) { const w = m.a.find((a) => a.id === p.id); if (w && w.team !== m.aufTeam) m.waehleSeite(!!d.li); } return true;
   };
