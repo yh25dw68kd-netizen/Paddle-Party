@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#0c2230">
 <link rel="icon" href="bild/icon-180.png">
 <link rel="preload" href="kern/assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="bild/start.jpg" media="(orientation:portrait)"><link rel="preload" as="image" href="bild/start-quer.jpg" media="(orientation:landscape)">
 <link rel="stylesheet" href="css/party.css">
 <script src="kern/js/daten.js"></script>
 <link rel="modulepreload" href="kern/vendor/three.core.min.js"><link rel="modulepreload" href="kern/vendor/three.module.js">
@@ -18,7 +19,7 @@
 <body>
 <div id="rand" aria-hidden="true"></div>
 <canvas id="view"></canvas>
-<div id="lade" aria-hidden="true"><b>0</b></div>
+<div id="lade" role="progressbar" aria-label="Spiel wird geladen" aria-valuemin="0" aria-valuemax="100"><h1 class="logo"><span>Paddle</span><span>Party<i></i></span></h1><div class="stand"><b>0</b><i><u></u></i></div></div>
 <div id="spiel" class="weg">
   <div id="hud"></div>
   <div id="marken"></div>
@@ -26,7 +27,7 @@
   <div class="schlag"><span class="pfeil"></span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="kraft" cx="50" cy="50" r="44" pathLength="1"/></svg><b></b></div>
   <div id="hilfe"></div>
 </div>
-<main id="ui"></main>
+<main id="ui" class="weg"></main>
 <div id="blatt" hidden></div>
 <div id="zettel" role="status" aria-live="polite"></div>
 <script type="module" src="js/app.js"></script>

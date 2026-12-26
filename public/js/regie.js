@@ -18,13 +18,16 @@ export class Person {
   tu(was, dauer) { this.tat = was; this.tatT = dauer; this.tatD = dauer; }
   lass() { this.tat = null; }
   schritt(dt) {
-    const a = this.act; this.seit += dt; let zx = 0, zz = 0; const auf = a.sitz > 0.35;
-    if (this.weg.length && !auf) {
-      const p = this.weg[0], dx = p[0] - this.x, dy = p[1] - this.z, d = hypot(dx, dy), letzt = this.weg.length === 1; if (d < (letzt ? 0.06 : 0.45)) { this.weg.shift(); if (!this.weg.length) this.fertig = true; }
-      else { let rest = d; for (let i = 1; i < this.weg.length; i++) rest += hypot(this.weg[i][0] - this.weg[i - 1][0], this.weg[i][1] - this.weg[i - 1][1]); const v = min(this.tempo, max(0.35, rest * 2.2)), k = p[2] ? 1 : 1; zx = dx / d * v * k; zz = dy / d * v * k; }
+    const a = this.act; this.seit += dt; let zx = 0, zz = 0; const auf = a.sitz > 0.35, W = this.weg, renn = clamp((this.tempo - 1.6) / 2.4);
+    if (W.length && !auf) {
+      const p = W[0], dx = p[0] - this.x, dy = p[1] - this.z, d = hypot(dx, dy) || 1e-4, letzt = W.length === 1, nahe = letzt ? 0.07 : p[2] ? 0.34 : 0.75 + 0.35 * renn;
+      const n = W[1], vorbei = n && d < (p[2] ? 0.7 : 1.6) && (dx * (n[0] - p[0]) + dy * (n[1] - p[1])) < 0; if (p !== this.wpA) { this.wpA = p; this.wpT = 0; } this.wpT += dt; /* zu lange am selben Punkt: nicht mehr höflich ausweichen */ const stur = this.wpT > 1.2 + d / max(0.5, this.tempo) + (letzt ? 1 : 0); if (d < nahe || vorbei) { W.shift(); if (!W.length) this.fertig = true; }
+      else { let rest = d; for (let i = 1; i < W.length; i++) rest += hypot(W[i][0] - W[i - 1][0], W[i][1] - W[i - 1][1]); let ux = dx / d, uz = dy / d; if (n) { /* schon in die nächste Richtung einschwenken: Bogen statt Ecke */ const l = hypot(n[0] - p[0], n[1] - p[1]) || 1, w = ss(1.9 + renn, nahe, d) * (p[2] ? 0.25 : 0.60); ux += ((n[0] - p[0]) / l - ux) * w; uz += ((n[1] - p[1]) / l - uz) * w; const q = hypot(ux, uz) || 1; ux /= q; uz /= q; }
+        const v = min(this.tempo, max(0.35, rest * 1.9)); zx = ux * v; zz = uz * v; if (this.meide && rest > 0.35 && !stur) { [zx, zz] = this.meide(this, zx, zz, v); } }
     }
-    const k = 1 - exp(-7 * dt); this.vx += (zx - this.vx) * k; this.vz += (zz - this.vz) * k; if (!this.weg.length && hypot(this.vx, this.vz) < 0.05) this.vx = this.vz = 0; this.x += this.vx * dt; this.z += this.vz * dt; this.v = hypot(this.vx, this.vz);
-    const zr = this.rueck ? this.rot : this.v > 0.25 ? atan2(this.vx, this.vz) : this.dreh; if (zr != null) { const d = wk(this.rot, zr); this.rot += clamp(d * (1 - exp(-(this.v > 0.25 ? 9 : 4.5) * dt)), -6 * dt, 6 * dt); }
+    // Trägheit: Niemand ändert Tempo oder Richtung auf der Stelle
+    { const ex = zx - this.vx, ez = zz - this.vz, m = hypot(ex, ez), g = 1 - exp(-(4.6 + 2 * renn) * dt), gr = (W.length ? 3.4 + 3.6 * renn : 5.5) * dt, f = m > 1e-5 ? min(g, gr / m) : 0; this.vx += ex * f; this.vz += ez * f; } if (!W.length && hypot(this.vx, this.vz) < 0.05) this.vx = this.vz = 0; this.x += this.vx * dt; this.z += this.vz * dt; this.v = hypot(this.vx, this.vz);
+    const zr = this.rueck ? this.rot : this.v > 0.25 ? atan2(this.vx, this.vz) : this.dreh; if (zr != null) { const d = wk(this.rot, zr); const g = this.v > 0.25 ? 3.2 + 1.6 * this.v : 3.4; this.dv = (this.dv || 0) + (clamp(d * (this.v > 0.25 ? 6.5 : 4.2), -g, g) - (this.dv || 0)) * (1 - exp(-12 * dt)); this.rot += this.dv * dt; } else this.dv = 0;
     // hinsetzen und aufstehen: erst umdrehen, dann runter
     const s = this.sitzt && !this.weg.length && abs(wk(this.rot, this.platz.rot)) < 0.35 ? 1 : 0; a.sitz = clamp(a.sitz + clamp(s - a.sitz, -dt / 0.75, dt / 0.95)); const e = ss(0, 1, a.sitz); this.ax = this.sitzt || a.sitz > 0 ? (this.platz.x - this.x) * e : 0; this.az = this.sitzt || a.sitz > 0 ? (this.platz.z - this.z) * e : 0;
     if (this.sitzt) this.dreh = this.platz.rot; a.geh += (clamp(this.v / 0.7) - a.geh) * (1 - exp(-6 * dt));
@@ -38,12 +41,28 @@ export class Person {
 /** Alle Leute eines Courts. o: {hx, s (Seite der Stühle), P (Personen), team(i), fremd: Mitte des Nachbarcourts als x} */
 export class Truppe {
   constructor(hx, s) { this.hx = hx; this.s = s; this.P = []; this.art = null; this.gr = null; }
+  /** Vorausschauend ausweichen wie im echten Leben: Wer sich gleich zu nahe käme, geht früh einen kleinen Bogen, beide zur selben Seite. Stühle und Rucksäcke umgeht man genauso */
+  meide(p, zx, zz, v) {
+    const l = hypot(zx, zz) || 1e-4, ux = zx / l, uz = zz / l; let q = 0, br = 0; const vx = hypot(p.vx, p.vz) > 0.2 ? p.vx : zx, vz = hypot(p.vx, p.vz) > 0.2 ? p.vz : zz;
+    const um = (ox, oz, ovx, ovz, r, fest) => { const dx = ox - p.px, dz = oz - p.pz, d = hypot(dx, dz); if (d > 4.2 || d < 1e-3) return; const rx = vx - ovx, rz = vz - ovz, rr = rx * rx + rz * rz; if (rr < 0.03) { if (d < r + 0.15) q -= Math.sign(dx * uz - dz * ux || 1) * 0.5; return; } const t = clamp((dx * rx + dz * rz) / rr, 0, 2.6); if (t <= 0) return; const mx = dx - rx * t, mz = dz - rz * t, m = hypot(mx, mz); if (m > r) return; /* seitlich: positiv = Hindernis liegt rechts vom Weg */ const seit = mx * uz - mz * ux, w = (1 - m / r) * (1 - t / 2.6) ** 0.8 * (fest ? 1.5 : 1.15); q -= (abs(seit) < 0.09 ? 1 : Math.sign(seit)) * w; if (!fest && t < 0.9 && dx * ux + dz * uz > 0 && m < r * 0.6) br = max(br, (1 - t / 0.9) * 0.55); };
+    for (const o of this.leute?.() || this.P) { if (o === p) continue; const sitz = o.act?.sitz > 0.4; um(o.px, o.pz, o.vx || 0, o.vz || 0, sitz ? 0.72 : 0.86, false); }
+    if (abs(p.x) > this.hx) { for (const t of [0, 1]) for (let i = 0; i < 2; i++) { const c = stuhl(this.hx, this.s, t, i), r = rucksack(this.hx, this.s, t, i); if (!(p.platz && abs(p.platz.z - c.z) < 0.2 && abs(p.platz.x - c.x) < 0.2 && p.sitzt)) um(c.x, c.z, 0, 0, 0.62, true); um(r.x, r.z, 0, 0, 0.45, true); } }
+    { const w = p.weg[0]; if (w?.[2]) { const e = ss(0.5, 2.2, hypot(w[0] - p.x, w[1] - p.z)); q *= 0.25 + 0.75 * e; br *= 0.4 + 0.6 * e; } } /* in der Tür geht es der Reihe nach, nicht zur Seite */
+    q = clamp(q, -1.15, 1.15); const c = cos(q), si = sin(q), k = (1 - br) * (1 - 0.18 * abs(q)); return [(zx * c + zz * si) * k, (zz * c - zx * si) * k];
+  }
+  /** Körper bleiben Körper: Wer sich trotzdem berührt, schiebt sich sanft aneinander vorbei; Scheiben und Gitter sind fest */
+  koerper(dt) {
+    const L = this.leute?.() || this.P; for (const p of this.P) { if (!p.an || p.act.sitz > 0.2 || p.gruesst) continue; for (const o of L) { if (o === p) continue; const dx = p.x - o.px, dz = p.z - o.pz, d = hypot(dx, dz) || 0.01, r = o.act?.sitz > 0.4 ? 0.46 : 0.50; if (d < r) { const k = (r - d) * min(1, 9 * dt) * (o.an === false || o.act?.sitz > 0.2 ? 1 : 0.55); p.x += dx / d * k - dz / d * k * 0.35; p.z += dz / d * k + dx / d * k * 0.35; } }
+      const H = this.hx, tuer = abs(abs(p.z) - TZ) < 0.8; if (!tuer) { const ax = abs(p.x), az = abs(p.z), R = 0.26; if (az < 10 + R && ax > H - R && ax < H + R) p.x = Math.sign(p.x) * (ax > H ? H + R : H - R); else if (ax < H + R && az > 10 - R && az < 10 + R) p.z = Math.sign(p.z) * (az > 10 ? 10 + R : 10 - R); } }
+  }
   /** Weg von a nach b, wenn nötig durch die Tür neben dem Netz und um die Stühle herum */
   weg(p, x, zz) {
     const H = this.hx, innen = (x_, z_) => abs(x_) < H && abs(z_) < 10, i0 = innen(p.x, p.z), i1 = innen(x, zz), W = []; const s = this.s, S = (i0 ? p.z : zz) < 0 ? -1 : 1;
-    if (i0 && !i1) W.push([s * (H - 0.85), S * TZ], [s * (H + 0.75), S * TZ]); else if (!i0 && i1) { if (abs(p.x) < H + 1.7 && abs(p.z) > 3) W.push([s * (H + 2.1), p.z]); if (p.x * s < H) W.push([-s * (H + 1.2), 11.4 * (p.z < 0 ? -1 : 1)], [s * (H + 1.2), 11.4 * (p.z < 0 ? -1 : 1)]); W.push([s * (H + 0.95), S * TZ], [s * (H - 0.85), S * TZ]); } else if (i0 && i1 && p.z * zz < 0) { W.push([s * (H - 0.85), S * TZ], [s * (H + 0.8), S * TZ], [s * (H + 0.8), -S * TZ], [s * (H - 0.85), -S * TZ]); }
+    if (i0 && !i1) W.push([s * (H - 0.75), S * TZ, 1], [s * (H + 0.75), S * TZ, 1]); else if (!i0 && i1) { if (abs(p.x) < H + 1.7 && abs(p.z) > 3) W.push([s * (H + 2.1), p.z]); if (p.x * s < H) W.push([-s * (H + 1.2), 11.4 * (p.z < 0 ? -1 : 1)], [s * (H + 1.2), 11.4 * (p.z < 0 ? -1 : 1)]); W.push([s * (H + 0.95), S * TZ, 1], [s * (H - 0.75), S * TZ, 1]); } else if (i0 && i1 && p.z * zz < 0) { W.push([s * (H - 0.75), S * TZ, 1], [s * (H + 0.8), S * TZ, 1], [s * (H + 0.8), -S * TZ, 1], [s * (H - 0.75), -S * TZ, 1]); }
     if (!i1 && abs(x) < H + 1.8 && abs(zz) > 3) W.push([s * (H + 2.0), zz]); W.push([x, zz]); return W;
   }
+  /** auf der anderen Seite hinaus und den Gang entlang davon */
+  fort(p, i) { const H = this.hx, s = -this.s, S = p.z < 0 ? -1 : 1, W = []; if (abs(p.x) < H && abs(p.z) < 10) W.push([s * (H - 0.75), S * TZ, 1], [s * (H + 0.75), S * TZ, 1]); else if (p.x * s < 0) W.push([-s * (H + 2.4), 12.2], [s * (H + 1.4), 12.8]); W.push([s * (H + 2.6 + (i % 2) * 0.9), 5 + i], [s * (H + 3.0 + (i % 2) * 0.9), 13], [s * (H + 3.4 + (i % 2) * 0.9), 22 + i]); p.geh(W, z(2.5, 3.1)); }
   zumStuhl(p, tempo = z(1.15, 1.6)) { const c = p.platz, x = c.x + sin(c.rot) * 0.52; p.geh(this.weg(p, x, c.z), tempo); p.sitzt = true; }
   frei(q) { return q && !q.mit && q.istDa; }
   /** Alle raus zu den Rucksäcken, dort macht jeder etwas anderes */
@@ -85,8 +104,8 @@ export class Truppe {
         if (p.mit) { const q = p.mit; if (p.istDa && q.istDa) { p.dreh = atan2(q.x - p.x, q.z - p.z); p.blick = q; p.redT -= dt; if (p.dranT != null) { p.dranT -= dt; if (p.dranT < 0) { const [a, b] = random() < 0.5 ? [p, q] : [q, p]; const d = z(2.2, 5); a.tu('red', d); a.laut = 1; if (b.tat === 'red') b.lass(); if (random() < 0.3) b.tu('trink', 4.2); p.dranT = d * z(0.8, 1.1); } } if (p.redT < 0) { p.mit = q.mit = null; p.ruhe = z(0.3, 1.5); q.ruhe = z(1, 4); p.blick = q.blick = null; } } }
         else if (p.istDa) { if (p.nach && (!p.sitzt || p.act.sitz > 0.9)) { p.tu(p.nach, { trink: 4.2, tuch: z(3, 4.6), ohr: 60, tipp: z(6, 12) }[p.nach]); if (p.nach === 'ohr') { p.tatT = p.tatD = max(4, p.ruhe); p.laut = 1; } p.nach = null; } if (p.dreh_ != null) { p.dreh = p.dreh_; p.dreh_ = null; } if (p.streift && p.w.ohr > 0.9 && random() < dt * 0.35) p.geh([[clamp(p.x + z(-1.4, 1.4), this.s > 0 ? this.hx + 2 : -this.hx - 5, this.s > 0 ? this.hx + 5 : -this.hx - 2), clamp(p.z + z(-1.6, 1.6), -6, 6)]], 0.8); if ((p.ruhe -= dt) < 0) { p.streift = false; this.weiter(p); } } }
       else if (this.art === 'rein') { const [x, zz, rot] = this.ziel(i); if (p.weg.length === 1) { p.weg[0][0] = x; p.weg[0][1] = zz; } if (!p.weg.length || hypot(p.x - x, p.z - zz) < 0.12) { p.dreh = rot; if (hypot(p.x - x, p.z - zz) < 0.16 && p.v < 0.7) p.an = false; else if (!p.weg.length) p.geh([[x, zz]], p.tempo); } }
-      p.act.laut = p.laut || 0; p.schritt(dt);
-    }
+      p.act.laut = p.laut || 0; p.meide = this.mf ||= (q, x, y, v) => this.meide(q, x, y, v); p.schritt(dt);
+    } this.koerper(dt);
   }
 }
 /** Hand- und Schlägerziele beim Abklatschen; t 0..1, Berührung bei 0.36 */

@@ -11,7 +11,7 @@ export function onlinePartie(B, L, sp, ichId, o) {
   const nimm = (d) => m.nimmStand(d, q < 0), vorher = () => { const s = m.vorP; if (q > 0) return s; const w = m.stand(); m.nimmStand(s); const r = m.stand(true); m.nimmStand(w); return r; };
   // ---------- senden
   const sende = (art, d) => {
-    if (fertig) return; if (art === 'aushol' && !d.a.fern) L.ereignis('S', { i: d.a.i, nr: m.nr, s: packS(d.s) }); else if (art === 'luft' && !d.a.fern) L.ereignis('L', { i: d.a.i, nr: m.nr });
+    if (fertig) return; if (art === 'aushol' && !d.a.fern) L.ereignis('S', { i: d.a.i, nr: m.nr, s: packS(d.s) }); else if (art === 'luft' && !d.a.fern) L.ereignis('L', { i: d.a.i, nr: m.nr }); else if ((art === 'sturz' || art === 'stolper' || art === 'koerpernetz') && !d.a.fern) L.ereignis('R', { i: d.a.i, nr: m.nr, w: art, v: r3(d.v || 0) });
     else if (art === 'schlag' && !d.fern) { const b = m.ball; L.ereignis('H', { i: d.a.i, nr: m.nr, n: m.n, sl: m.schlaege - 1, b: [b.x * q, b.y, b.z * q, b.vx * q, b.vy, b.vz * q, b.wx * q, b.wy, b.wz * q, b.s], k: d.k, sk: d.s.k, art: d.s.art, seit: d.s.seit, p: r3(d.p), perf: d.perfekt ? 1 : 0, tempo: r3(d.tempo), auf: d.k === 'aufschlag' ? 1 : 0, v: m.versuch }); }
     else if (m.fuehrt) { if (art === 'aufbau') L.ereignis('Z', stand()); else if (art === 'bereit') L.ereignis('A', { nr: m.nr }); else if (art === 'punkt') L.ereignis('P', { nr: m.nr, team: T(d.team), grund: d.grund, a: d.a ? d.a.i : -1, gut: d.gut ? 1 : 0, vor: vorher() }); else if (art === 'let') L.ereignis('N', { nr: m.nr }); else if (art === 'seite') L.ereignis('Q', { nr: m.nr, li: d.li ? 1 : 0 }); else if (art === 'fehler') L.ereignis('F', { nr: m.nr, grund: d.grund }); }
   };
@@ -21,6 +21,7 @@ export function onlinePartie(B, L, sp, ichId, o) {
     if (d.nr < m.nr) return true; if (d.nr > m.nr) return false; const a = m.a[d.i];
     if (art === 'S') { if (a?.fern) { a.schlag = ausS(d.s); if (a.schlag.art === 'aufschlag') { const b = m.ball; m.zu = 'aufschlag'; b.y = 1.02; b.vy = 0; b.tot = false; b.raus = false; } m.melde('aushol', { a, s: a.schlag }); } }
     else if (art === 'L') { if (a?.fern) { a.schlag = null; a.nach = 0.45; m.melde('luft', { a }); } }
+    else if (art === 'R') { if (a?.fern) { if (d.w === 'koerpernetz') { m.melde('koerpernetz', { a, v: +d.v || 3 }); if (m.fuehrt) m.punkt(1 - a.team, 'Netzberührung', a); } else if (d.w === 'sturz' || d.w === 'stolper') { if (d.w === 'sturz') { a.schlag = null; a.liegt = 1.25; } m.melde(d.w, { a, nx: 0, nz: 0 }); } } }
     else if (art === 'H') { if (d.n > m.n && d.n - m.n < 240) return false; /* unsere Uhr ist noch nicht so weit */ if (a?.fern && Array.isArray(d.b) && d.b.length === 10 && d.b.every(Number.isFinite)) { const b = d.b; m.fernTreffer({ ...d, perf: !!d.perf, auf: !!d.auf, b: [b[0] * q, b[1], b[2] * q, b[3] * q, b[4], b[5] * q, b[6] * q, b[7], b[8] * q, b[9]] }); } }
     else if (vomHost && !m.fuehrt) { if (art === 'A') { if (m.zu === 'vorbereitung') m.bereitFest(); } else if (art === 'P') { if (m.zu !== 'punkt') { m.zu = 'ballwechsel'; m.offen = null; if (d.vor && typeof d.vor === 'object') nimm(d.vor); m.punktFest(T(d.team), String(d.grund).slice(0, 40), m.a[d.a] || null, !!d.gut); } } else if (art === 'F') { if (m.zu !== 'punkt') { m.zu = 'ballwechsel'; m.fehlerFest(String(d.grund).slice(0, 40)); } } else if (art === 'N') { if (m.zu !== 'punkt') { m.zu = 'ballwechsel'; m.letFest(); } } else if (art === 'Q') m.waehleSeite(!!d.li); } else if (art === 'W' && m.fuehrt) { const w = m.a.find((a) => a.id === p.id); if (w && w.team !== m.aufTeam) m.waehleSeite(!!d.li); } return true;
   };
@@ -32,7 +33,7 @@ export function onlinePartie(B, L, sp, ichId, o) {
     m, /** Seite beim Entscheidungspunkt: Gastgeber entscheidet, Gäste schicken ihren Wunsch */ waehle(li) { if (m.fuehrt) m.waehleSeite(li); else L.ereignis('W', { nr: m.nr, li: li ? 1 : 0 }); }, get laeuft() { return z0 != null; }, ende() { fertig = true; L.beiEreignis = () => {}; L.beiWechsel = () => {}; },
     /** gemeinsamer Takt in Schritten oder null, solange noch gewartet wird */
     takt(dt) {
-      const uhr = L.uhrzeit(dt); if (z0 == null) { if (L.gastgeber && (L.bereitAlle ? performance.now() - t0 > 2600 : performance.now() - t0 > 9000)) { z0 = Math.round(uhr + 350); L.sende({ z: [sp.nr, z0] }); } return m.n; }
+      const uhr = L.uhrzeit(dt); if (z0 == null) { if (L.gastgeber && (L.bereitAlle ? performance.now() - t0 > 3400 : performance.now() - t0 > 9000)) { z0 = Math.round(uhr + 350); L.sende({ z: [sp.nr, z0] }); } return m.n; }
       for (let i = 0; i < warte.length;) { const [art, d, p, t] = warte[i]; if (tu(art, d, p) || performance.now() - t > 4000) warte.splice(i, 1); else break; }
       if (m.n - lz >= 3 || m.n < lz) { lz = m.n; L.akteure(m.a.filter((a) => !a.fern).map((a) => [a.i, m.n, r3(a.x * q), r3(a.z * q), r3(a.vx * q), r3(a.vz * q), 0])); } return Math.max(0, (uhr - z0) * 0.06);
     },
