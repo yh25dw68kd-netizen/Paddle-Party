@@ -120,8 +120,8 @@ export class Match {
     const s2 = a.schlag; let vmax = vm;
     if (s2 && s2.n > n) { // auf den Punkt laufen, Stick ist jetzt Zielrichtung
       const wp = weg(a, s2.sx, s2.sz, S), rest = (s2.n - n) * DT, dx = wp.x - a.x, dz = wp.z - a.z, d = hypot(dx, dz), ex = d > 0.01 && wp.l > d ? wp.l / d : 1; if (s2.art === 'hecht') { if (rest < 0.34) { if (!s2.ab) { s2.ab = true; this.melde('hecht', { a }); } const k = d > 0.01 ? min(7.2, d / max(rest, 0.03)) / d : 0; a.vx = dx * k; a.vz = dz * k; } else { a.vx += clamp(dx / d * vm - a.vx, -0.5, 0.5); a.vz += clamp(dz / d * vm - a.vz, -0.5, 0.5); } }
-      else { const k = d > 0.01 ? min(vm * 1.12, d * ex / max(rest - 0.03, 0.05) * 1.05) / d : 0, q = 34 * DT; const ax = dx * k - a.vx, az = dz * k - a.vz, m = hypot(ax, az), f = m > q ? q / m : 1; a.vx += ax * f; a.vz += az * f; } if (a.ki) { if (stick > 0.3) { s2.zx = e.x; s2.zy = e.y; s2.zn = n; } } else { s2.zx = a.ziel.x; s2.zy = a.ziel.y; s2.zn = n; }
-    } else { if (a.nach > 0) { a.nach -= DT; vmax = vm * (a.nach > 0.16 ? 0.35 : 0.8); } if (this.zu === 'punkt' && a.ki) { wx *= 0.3; wz *= 0.3; } const ax = wx * vmax - a.vx, az = wz * vmax - a.vz, m = hypot(ax, az), q = (stick < 0.1 && a.ki === false ? 30 : 27) * DT, f = m > q ? q / m : 1; a.vx += ax * f; a.vz += az * f; }
+      else { const k = d > 0.01 ? min(vm * 1.12, d * ex / max(rest - 0.03, 0.05) * 1.05) / d : 0, q = 21 * DT; const ax = dx * k - a.vx, az = dz * k - a.vz, m = hypot(ax, az), f = m > q ? q / m : 1; a.vx += ax * f; a.vz += az * f; } if (a.ki) { if (stick > 0.3) { s2.zx = e.x; s2.zy = e.y; s2.zn = n; } } else { s2.zx = a.ziel.x; s2.zy = a.ziel.y; s2.zn = n; }
+    } else { if (a.nach > 0) { a.nach -= DT; vmax = vm * (a.nach > 0.16 ? 0.35 : 0.8); } if (this.zu === 'punkt' && a.ki) { wx *= 0.3; wz *= 0.3; } const ax = wx * vmax - a.vx, az = wz * vmax - a.vz, m = hypot(ax, az), q = (stick < 0.1 && a.ki === false ? 21 : 15) * DT, f = m > q ? q / m : 1; a.vx += ax * f; a.vz += az * f; }
     this.nachLauf(a);
   }
   /** Dem Ball ausweichen: Wer ihn nicht schlägt, geht aus der Flugbahn (sonst zählt Regel 13: Ball am Körper) */
