@@ -97,3 +97,5 @@ h1{font:900 40px/.95 var(--z)}h2{font-size:15px;font-weight:600;color:var(--leis
 
 .klufte button{display:grid;justify-items:center;gap:4px;height:auto;padding:8px 6px 7px;min-width:76px;font-size:13px}.klufte svg{width:38px;height:48px;display:block;filter:drop-shadow(0 1px 1px #0005)}.klufte button[aria-pressed=true]{outline:3px solid var(--ball);outline-offset:-3px;background:#ffffff1a;color:var(--w)}
 #blatt[data-hell]{background:linear-gradient(#0410180d 30%,#04101866)}#marken.weg{opacity:0}#marken{transition:opacity .25s}
+
+#lade.aus b{font:600 17px/1.4 var(--t,system-ui),sans-serif;opacity:.9;letter-spacing:0;max-width:280px;text-align:center}
