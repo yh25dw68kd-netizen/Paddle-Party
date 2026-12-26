@@ -68,7 +68,7 @@ export async function baueBuehne(canvas, ton, melde) {
     schlag({ a, s, k, p, perfekt, tempo, fern }) {
       if (fern && !a.sf.an && s) a.sf.hole({ ...s, n: m.n + 2 }, m.n); const an = a.sf.an, b = m.ball; if (an) { an.kraft = clamp(0.35 + p * 0.65); an.dx = b.vx; an.dz = b.vz; } for (const o of A) if (o.team !== a.team) o.sf.split = 1; if (!laut()) return; const q = { x: b.x, y: b.y, z: b.z }, hart = k === 'smash' || k === 'kick';
       ton.fx(k === 'slice' || k === 'bandeja' ? 'schnitt' : 'schlag', { ...q, staerke: clamp((tempo - 5) / 25) }); ST.schlag(a, k, tempo); if (tempo > 17 && !hart) ton.fx('schwung', { ...q, vol: 0.5 }); if (perfekt) T.ring(b.x, b.y, b.z, a.farbe, 0.9, 0.24); if (k !== 'aufschlag') { a.wort = (perfekt ? 'Perfekt' + (WORT[k] ? ': ' : '') : '') + (WORT[k] || ''); a.wortT = a.wort ? 0.95 : 0; }
-      if (perfekt) { T.funken(b.x, b.y, b.z, 9, { tempo: 3.2, farbe: [a.farbe, '#fffbe0'], gr: 0.12 }); if (a.ich) ton.fx('perfekt', q); } if (hart) { if (!hooks.online) stopp = 0.05; G.wackel(0.38); T.funken(b.x, b.y, b.z, 14, { tempo: 5, farbe: '#fff3b0', gr: 0.14 });  } else if (tempo > 21) G.wackel(0.14); if (s?.art === 'hecht')  if (k === 'rettung') {  jubelT = 1.5; } if (m.schlaege === 12 || m.schlaege === 20 || m.schlaege === 30) {   }
+      if (perfekt) { T.funken(b.x, b.y, b.z, 9, { tempo: 3.2, farbe: [a.farbe, '#fffbe0'], gr: 0.12 }); } if (hart) { if (!hooks.online) stopp = 0.05; G.wackel(0.38); T.funken(b.x, b.y, b.z, 14, { tempo: 5, farbe: '#fff3b0', gr: 0.14 });  } else if (tempo > 21) G.wackel(0.14); if (s?.art === 'hecht')  if (k === 'rettung') {  jubelT = 1.5; } if (m.schlaege === 12 || m.schlaege === 20 || m.schlaege === 30) {   }
     },
     hecht({ a }) { if (laut()) { ST.hecht(a); ton.fx('gleiten', { x: a.x, z: a.z, delay: 0.24, staerke: 1 }); const r_ = atan2(a.vx, a.vz); setTimeout(() => LE.spuren.setze(1, a.px, a.pz, r_, 1.15, 0.24, 0.55), 420); } },
     luft({ a }) { const b = m.ball, S = seite(a.team), an = a.sf.an; if (laut()) ton.fx('schwung', { x: a.x, z: a.z }); if (an && an.tau > -0.12) return; a.sf.hole({ art: 'grund', seit: 1, k: 'a', n: m.n + 9, x: a.x + 0.62 * S, y: 0.95, z: a.z - 0.42 * S }, m.n); },
@@ -78,7 +78,7 @@ export async function baueBuehne(canvas, ton, melde) {
     draussen() {}, let() {}, publikum() {}, fehler() {},
     aufbau() { LE.aufbau(); for (const a of A) a.schau = null; }, punkt(d) { punkt(d); },
   };
-  function punkt(d) { if (laut()) ton.fx('punkt', { vol: 0.45 }); LE.punkt(d); ST.punkt(d); }
+  function punkt(d) { LE.punkt(d); ST.punkt(d); }
   // ---------- Figur im Profil: eine Person, Kamera davor
   let pf = null, pfNah = 0, pfZiel = 0, dreh = 0, drehV = 0, haelt = false;
   /** Profilfigur mit dem Finger drehen: dx in Bildpunkten, halten = Finger liegt auf */
