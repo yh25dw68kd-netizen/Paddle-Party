@@ -10,7 +10,7 @@ export function stellung(m, a, out) {
 const Z = { x: 0, z: 0 };
 export function denke(m, a) {
   const e = a.e, k = a.kd; e.x = e.y = 0; e.lauf = 0; for (const q of ['a', 'b', 'x', 'y', 'w']) { e.drueck[q] = e.los[q] = false; } const s = S(a.team), n = m.n;
-  if (m.zu === 'aufschlag' && a === m.auf) { if (k.los == null) { k.los = 0.7 + random() * 0.9; } if (!k.kn && m.t > k.los) { k.kn = n; k.btn = random() < 0.35 ? 'x' : 'a'; k.lang = clamp(lerp(0.2, 0.55, a.st) + (random() - 0.5) * 0.35, 0.1, 0.62); const aus = random(); k.ziel = { x: m.boxX * m.q * (aus < 0.45 ? 3.9 : aus < 0.75 ? 1.1 : 2.6), z: 5.1 + random() * 0.7 }; e.drueck[k.btn] = true; e.halt[k.btn] = true; } if (k.kn && (n - k.kn) * DT > k.lang) e.halt[k.btn] = false; return; }
+  if (m.zu === 'aufschlag' && a === m.auf) { if (k.los == null) { k.los = 1.3 + random() * 2.1; } if (!k.kn && m.t > k.los) { k.kn = n; k.btn = random() < 0.35 ? 'x' : 'a'; k.lang = clamp(lerp(0.2, 0.55, a.st) + (random() - 0.5) * 0.35, 0.1, 0.62); const aus = random(); k.ziel = { x: m.boxX * m.q * (aus < 0.45 ? 3.9 : aus < 0.75 ? 1.1 : 2.6), z: 5.1 + random() * 0.7 }; e.drueck[k.btn] = true; e.halt[k.btn] = true; } if (k.kn && (n - k.kn) * DT > k.lang) e.halt[k.btn] = false; return; }
   if (!m.live) { for (const q of ['a', 'b', 'x', 'y', 'w']) e.halt[q] = false; return; }
   const kommt = m.schlagTeam !== a.team;
   if (kommt && n >= a.reiz && m.laeufer[a.team] === a && a.treff) { // mein Ball

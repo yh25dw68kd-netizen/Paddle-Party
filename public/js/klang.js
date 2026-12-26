@@ -37,6 +37,9 @@ export const STUFE = { schlag: 6, schnitt: 3, scheibe: 5, zaun: 4, sprung: 5, ne
 /** Spitzenpegel je Klang bei vollem Treffer; ein ganz weicher Treffer liegt `leise` dB darunter */
 const LEISE = { schlag: 17, schnitt: 9, scheibe: 18, zaun: 15, sprung: 18, netzt: 9, bandkante: 7, tritt: 13, gleiten: 7, klatsch: 5, rahmen: 6, kick: 6 };
 export function klang(id, stufe) { const n = STUFE[id], st = n > 1 ? stufe / (n - 1) : 0.7, d = BAU[id](0.08 + 0.92 * st); let m = 0; for (const v of d) m = max(m, abs(v)); const a = 0.92 / (m || 1) * db(-(LEISE[id] || 0) * (1 - st)); const ab = min(d.length, 320); for (let i = 0; i < d.length; i++) d[i] *= a * (i > d.length - ab ? (d.length - i) / ab : 1); return d; }
-/** alle Klänge in die Tonbank legen, häppchenweise, damit nichts ruckelt. ton.lege(name, [Proben], SR) */
-export async function fuelleBank(ton) { for (const id in STUFE) for (let s = 0; s < STUFE[id]; s++) { const L = []; for (let v = 0; v < (id === 'schlag' || id === 'sprung' || id === 'tritt' ? 4 : 3); v++) L.push(klang(id, s)); ton.lege(STUFE[id] > 1 ? id + (s + 1) : id, L, SR); await new Promise((f) => setTimeout(f, 4)); } }
+/** Klänge schon vor dem ersten Tippen im Leerlauf berechnen, Probe für Probe, damit nichts ruckelt */
+let fertig = null; const vorrat = new Map(), pause = () => new Promise((f) => setTimeout(f, 6));
+export function vorKlang() { return (fertig ||= (async () => { let n = 0; const id_ = ['schlag', 'sprung', 'scheibe', 'tritt', 'schnitt', 'zaun', ...Object.keys(STUFE)]; for (const id of id_) for (let s = 0; s < STUFE[id]; s++) { const name = STUFE[id] > 1 ? id + (s + 1) : id; if (vorrat.has(name)) continue; const L = []; let t = performance.now(); for (let v = 0; v < (id === 'schlag' || id === 'sprung' || id === 'tritt' ? 4 : 3); v++) { L.push(klang(id, s)); if (performance.now() - t > 8) { await pause(); t = performance.now(); } } vorrat.set(name, L); n++; vorKlang.neu?.(name, L); } return n; })()); }
+/** fertige Klänge in die Tonbank legen, spätere folgen von selbst. ton.lege(name, [Proben], SR) */
+export async function fuelleBank(ton) { vorKlang.neu = (name, L) => ton.lege(name, L, SR); for (const [name, L] of vorrat) ton.lege(name, L, SR); await vorKlang(); }
 export { SR };
