@@ -62,6 +62,7 @@ export function baueLeben({ G, ball, ton }) {
       for (const a of A) { a.ruhT -= dt; const steht = hypot(a.vx, a.vz) < 0.3, warten = m.zu === 'aufschlag' || m.zu === 'vorbereitung'; if (warten && steht && a.ruhT < 0 && !a.act && a !== m.auf && !(trick?.a === a)) { a.act = { n: aus(['mbHuepf', 'mbSchweiss', 'mbSaiten', 'mbDrehen', 'mbHuepf', 'mbDaumen']), t: 0, dur: 1.5, eig: true }; a.ruhT = 5 + random() * 8; } if (a.act?.eig && (!warten || (m.zu === 'aufschlag' && m.auf?.schlag))) a.act = null; }
     },
     zeit() { return feier ? feier.t : trick ? trick.t : 99; },
+    /** Spiel steht (Pause, danach): nur Bälle und Taschen zeichnen */ still(dt, taschen = true) { feier = trick = null; lose.schritt(dt); lose.zeichne(); A.forEach((a, i) => { const t = TA[i]; t.g.visible = taschen && a.tasche > 0 && a.fig.gruppe.visible; if (t.g.visible) { t.g.matrix.copy(tasche(a)); t.g.matrixWorldNeedsUpdate = true; } }); },
     /** Hand- und Schlägerziele für eine Figur in diesem Bild */
     ziele(a) { return a.zieleB || null; },
     nachBild() { spuren.nachBild(); }, /** zum Prüfen: Jubel oder Trick sofort zeigen */ probe(was, art, p, q) { if (was === 'jubel') { feier = { art, p, q, mx: 0, mz: 0, ux: 0, uz: 0, t: -1, seit: 0 }; } else { const b = lose.neu(p.x + sin(p.rot) * 0.5, RB, p.z + cos(p.rot) * 0.5); trick = { a: p, b, t: -1, art, zeit: 0 }; } }, taschenort(a) { return V.setFromMatrixPosition(tasche(a)); },

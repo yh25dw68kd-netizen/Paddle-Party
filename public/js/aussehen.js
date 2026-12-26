@@ -13,22 +13,26 @@ export const BART = [[null, 'Keiner'], ['b_drei', 'Dreitagebart'], ['b_kurz', 'K
 export const BRILLE = [[null, 'Keine'], ['brille', 'Brille'], ['sonnenbrille', 'Sonnenbrille']];
 export const GESICHT = [['kn_m1', 'Schmal'], ['kn_m2', 'Breit'], ['kn_alt', 'Reif']];
 export const KOERPER = [['', 'Männlich'], ['', 'Weiblich']];
+/** Outfits: [Name, Trikot, Akzent, Muster, Kragen, Hose, Socken, Bund und Schweißband]. Muster siehe figur.js: 0 glatt, 1 Nadelstreifen breit, 2 Ringel, 3 halb, 4 Ärmel, 5 Schärpe, 6 Brustband, 7 Mittelstreifen, 8 feine Streifen, 9 Karo */
+export const OUTFIT = [['Klassisch', '#eceae4', '#1b5f8c', 6, '#1b5f8c', '#152534', '#e9e7e1', '#1b5f8c'], ['Koralle', '#d8492f', '#f0e9df', 0, '#1d1a20', '#1d1a20', '#e9e7e1', '#d8492f'], ['Nacht', '#16202e', '#d9f04a', 4, '#d9f04a', '#16202e', '#16202e', '#d9f04a'], ['Pinie', '#1f5a45', '#efe7d2', 5, '#efe7d2', '#efe9dc', '#efe9dc', '#1f5a45'], ['Sonne', '#f0b62f', '#23324a', 4, '#23324a', '#23324a', '#f3efe4', '#f0b62f'], ['Beere', '#7a2748', '#f2c6cf', 6, '#f2c6cf', '#2b1a24', '#f2e9ea', '#7a2748'], ['Himmel', '#8fc7e8', '#ffffff', 8, '#ffffff', '#f4f4f0', '#ffffff', '#2f7fd0'], ['Ringel', '#f3efe6', '#22324a', 2, '#22324a', '#22324a', '#f3efe6', '#22324a'], ['Minze', '#a9dcc6', '#1c3b38', 3, '#1c3b38', '#1c3b38', '#f0f4f1', '#1c3b38'], ['Schwarz', '#1b1c1f', '#6d727a', 7, '#6d727a', '#1b1c1f', '#1b1c1f', '#f1efe9'], ['Lavendel', '#b7a6dc', '#3a2c63', 5, '#3a2c63', '#3a2c63', '#f1edf8', '#3a2c63'], ['Orange', '#ee7a2b', '#fff3df', 4, '#fff3df', '#33261f', '#fff3df', '#ee7a2b'], ['Weiß', '#f4f3ee', '#d3d8da', 0, '#c9cfd2', '#f4f3ee', '#f4f3ee', '#c9cfd2'], ['Kobalt', '#2147c4', '#ff7a5c', 3, '#ff7a5c', '#13245e', '#ffffff', '#ff7a5c'], ['Sand', '#d6c3a1', '#7b5a3a', 7, '#7b5a3a', '#7b5a3a', '#f2ead9', '#7b5a3a'], ['Retro', '#c23b3b', '#f3e6c8', 1, '#f3e6c8', '#f3e6c8', '#f3e6c8', '#c23b3b']];
+export const kleidung = (i) => { const [, oben, oben2, muster, kragen, hose, stutzen, stutzen2] = OUTFIT[((i | 0) % OUTFIT.length + OUTFIT.length) % OUTFIT.length]; return { oben, oben2, muster, kragen, hose, hose2: oben2, stutzen, stutzen2 }; };
+/** Wer noch keins gewählt hat, bekommt eines, das immer gleich bleibt */ const vorgabe = (look) => (Math.imul((look % 4294967296) ^ 0x5bd1, 2654435761) >>> 8) % OUTFIT.length;
 const FRAU = new Set([1, 4, 7, 10]);
 export const CM = [150, 205], KG = [45, 130];
 // Feste Plätze je Merkmal, damit neue Frisuren oder Bärte gespeicherte Figuren nicht verändern
-const FELD = [['haut', 8], ['haar', 10], ['frisur', 20], ['bart', 12], ['brille', 3], ['gesicht', 3], ['cm', 56, 150], ['kg', 86, 45], ['weib', 2]], AB = 400000000;
+const FELD = [['haut', 8], ['haar', 10], ['frisur', 20], ['bart', 12], ['brille', 3], ['gesicht', 3], ['cm', 56, 150], ['kg', 86, 45], ['weib', 2]], AB = 400000000, FELD3 = [...FELD, ['outfit', 16]], AB3 = 3000000000;
 /** erste Fassung (26. Dezember 2026): andere Reihenfolge, weniger Bärte. Wird beim Lesen übersetzt */
 const FELD1 = [['haut', 8], ['haar', 8], ['frisur', 14], ['bart', 4], ['brille', 3], ['gesicht', 3], ['cm', 56, 150], ['kg', 86, 45], ['weib', 2]], F1 = [null, 'h_kurz', 'h_flat', 'h_seite', 'h_wirr', 'h_wirr2', 'h_locken', 'h_lang', 'h_zopf', 'h_flecht', 'h_dutt', 'h_iro', 'h_straehnen', 'h_kranz'], B1 = [null, 'b_schnauz', 'b_ziege', 'b_voll'];
-const menge = (F) => F.reduce((p, f) => p * f[1], 1), MAX1 = 100 + menge(FELD1) - 1; export const MAX = AB + menge(FELD) - 1;
+const menge = (F) => F.reduce((p, f) => p * f[1], 1), MAX1 = 100 + menge(FELD1) - 1; const MAX2 = AB + menge(FELD) - 1; export const MAX = AB3 + menge(FELD3) - 1;
 const finde = (L, n) => Math.max(0, L.findIndex((e) => e[0] === (n ?? null)));
 const zahl = (v) => (typeof v === 'number' && isFinite(v) ? Math.trunc(v) : 0);
 /** gültige look-Zahl oder 0 */
-export const pruefe = (v) => { v = zahl(v); return v < 0 || v > MAX || (v > 11 && v < 100) || (v > MAX1 && v < AB) ? 0 : v; };
-export const packe = (o) => { let n = 0, k = 1; for (const [f, m, ab = 0] of FELD) { n += Math.min(m - 1, Math.max(0, zahl(o[f]) - ab)) * k; k *= m; } return n + AB; };
+export const pruefe = (v) => { v = zahl(v); return v < 0 || v > MAX || (v > 11 && v < 100) || (v > MAX1 && v < AB) || (v > MAX2 && v < AB3) ? 0 : v; };
+export const packe = (o) => { let n = 0, k = 1; for (const [f, m, ab = 0] of FELD3) { n += Math.min(m - 1, Math.max(0, zahl(o[f]) - ab)) * k; k *= m; } return n + AB3; };
 /** look-Zahl → Bauteile. Fertige Gesichter werden in die nächstliegende eigene Figur übersetzt */
 export function entpacke(look) {
-  look = pruefe(look); const o = {}; if (look >= 100) { const alt = look < AB; let n = look - (alt ? 100 : AB); for (const [f, m, ab = 0] of alt ? FELD1 : FELD) { o[f] = n % m + ab; n = Math.floor(n / m); } if (alt) { o.frisur = finde(FRISUR, F1[o.frisur]); o.bart = finde(BART, B1[o.bart]); } o.haut = Math.min(o.haut, HAUT.length - 1); o.haar = Math.min(o.haar, HAAR.length - 1); o.frisur = Math.min(o.frisur, FRISUR.length - 1); o.bart = Math.min(o.bart, BART.length - 1); return o; }
-  const L = LOOKS[look], b = L.breite || 1; return { haut: Math.min(7, L.haut + 1), haar: typeof L.haar === 'string' ? 7 : [0, 1, 2, 3, 5, 6][L.haar], frisur: finde(FRISUR, L.frisur), bart: finde(BART, L.bart), brille: 0, gesicht: finde(GESICHT, L.kopf), cm: 178, weib: FRAU.has(look) ? 1 : 0, kg: Math.round(77 * (178 / 182) ** 3 * b * b) };
+  look = pruefe(look); const o = {}; if (look >= 100) { const alt = look < AB, neu = look >= AB3; let n = look - (alt ? 100 : neu ? AB3 : AB); for (const [f, m, ab = 0] of alt ? FELD1 : neu ? FELD3 : FELD) { o[f] = n % m + ab; n = Math.floor(n / m); } if (alt) { o.frisur = finde(FRISUR, F1[o.frisur]); o.bart = finde(BART, B1[o.bart]); } o.haut = Math.min(o.haut, HAUT.length - 1); o.haar = Math.min(o.haar, HAAR.length - 1); o.frisur = Math.min(o.frisur, FRISUR.length - 1); o.bart = Math.min(o.bart, BART.length - 1); if (!neu) o.outfit = vorgabe(look); return o; }
+  const L = LOOKS[look], b = L.breite || 1; return { haut: Math.min(7, L.haut + 1), haar: typeof L.haar === 'string' ? 7 : [0, 1, 2, 3, 5, 6][L.haar], frisur: finde(FRISUR, L.frisur), bart: finde(BART, L.bart), brille: 0, gesicht: finde(GESICHT, L.kopf), cm: 178, weib: FRAU.has(look) ? 1 : 0, outfit: vorgabe(look), kg: Math.round(77 * (178 / 182) ** 3 * b * b) };
 }
 /** Körperbau: Das Gewicht folgt aus Größe und Umfang, also rechnen wir den Umfang aus beidem zurück */
 export function koerper(cm, kg) { return { cm, kg, groesse: cm / 100 }; }

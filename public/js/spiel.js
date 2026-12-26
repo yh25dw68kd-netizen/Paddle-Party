@@ -26,13 +26,13 @@ export function onlinePartie(B, L, sp, ichId, o) {
   };
   L.beiEreignis = (art, d, p) => { if (!m) return; if (art === 'A' && Array.isArray(d)) { const a = m.a[d[0]]; if (a?.fern && d.every(Number.isFinite) && (!a.netz || d[1] >= a.netz.n || a.netz.n - d[1] > 200)) a.netz = { n: d[1], x: d[2] * q, z: d[3] * q, vx: d[4] * q, vz: d[5] * q }; return; } if (warte.length || !tu(art, d, p)) { warte.push([art, d, p, performance.now()]); } };
   L.beiWechsel = () => { rollen(); if (!L.gastgeber && L.host?.q.z?.[0] === sp.nr) z0 = L.host.q.z[1]; };
-  m = B.starte({ ort: sp.ort, ...formatVon(sp.laenge, sp.zaehl), hilfe: o.hilfe, fuehrt: L.gastgeber, warteFern: 24, start: { aufTeam: T(sp.at) }, spieler: ak.map((a) => ({ id: a.id, name: a.name, look: a.look, li: a.li, st: a.st, ki: a.ki, team: T(a.team), ich: a.id === ichId, fern: a.id !== ichId })) }, { online: true, vor: null, ereignis: (art, d) => { sende(art, d); o.ereignis(art, d); } });
+  m = B.starte({ ort: sp.ort, ...formatVon(sp.laenge, sp.zaehl), hilfe: o.hilfe, fuehrt: L.gastgeber, warteFern: 24, start: { aufTeam: T(sp.at) }, spieler: ak.map((a) => ({ id: a.id, name: a.name, look: a.look, li: a.li, outfit: a.outfit, st: a.st, ki: a.ki, team: T(a.team), ich: a.id === ichId, fern: a.id !== ichId })) }, { online: true, vor: null, ereignis: (art, d) => { sende(art, d); o.ereignis(art, d); } });
   m.ball.q = q; rollen(); L.beiWechsel(); let lz = 0, t0 = performance.now();
   return {
     m, /** Seite beim Entscheidungspunkt: Gastgeber entscheidet, Gäste schicken ihren Wunsch */ waehle(li) { if (m.fuehrt) m.waehleSeite(li); else L.ereignis('W', { nr: m.nr, li: li ? 1 : 0 }); }, get laeuft() { return z0 != null; }, ende() { fertig = true; L.beiEreignis = () => {}; L.beiWechsel = () => {}; },
     /** gemeinsamer Takt in Schritten oder null, solange noch gewartet wird */
     takt(dt) {
-      const uhr = L.uhrzeit(dt); if (z0 == null) { if (L.gastgeber && (L.bereitAlle ? performance.now() - t0 > 500 : performance.now() - t0 > 7000)) { z0 = Math.round(uhr + 350); L.sende({ z: [sp.nr, z0] }); } return m.n; }
+      const uhr = L.uhrzeit(dt); if (z0 == null) { if (L.gastgeber && (L.bereitAlle ? performance.now() - t0 > 2600 : performance.now() - t0 > 9000)) { z0 = Math.round(uhr + 350); L.sende({ z: [sp.nr, z0] }); } return m.n; }
       for (let i = 0; i < warte.length;) { const [art, d, p, t] = warte[i]; if (tu(art, d, p) || performance.now() - t > 4000) warte.splice(i, 1); else break; }
       if (m.n - lz >= 3 || m.n < lz) { lz = m.n; L.akteure(m.a.filter((a) => !a.fern).map((a) => [a.i, m.n, r3(a.x * q), r3(a.z * q), r3(a.vx * q), r3(a.vz * q), 0])); } return Math.max(0, (uhr - z0) * 0.06);
     },
