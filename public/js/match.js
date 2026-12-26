@@ -73,7 +73,7 @@ export class Match {
   // ---------- ein Schritt (60 Hz)
   schritt() {
     this.n++; this.t += DT; const b = this.ball;
-    if (this.zu === 'vorbereitung') { let da = true; for (const a of this.a) if (hypot(a.zx - a.x, a.zz - a.z) > (a.fern ? 0.7 : 0.25) || a.liegt > 0) da = false; if (this.fuehrt && !this.seiteFrei && ((da && this.t > 0.5) || this.t > 3.6)) this.bereitFest(); else if (this.fuehrt && this.seiteFrei) { const w = this.T[1 - this.aufTeam]; if (w.some((a) => !a.ki) ? this.t > 7 : this.t > 1.2) this.waehleSeite(w.some((a) => !a.ki) ? false : random() < 0.5); } }
+    if (this.zu === 'vorbereitung') { let da = true; if (this.raeumt) this.raeumEnde = this.t; else if (this.t < 2 * DT) this.raeumEnde = 0; for (const a of this.a) if (hypot(a.zx - a.x, a.zz - a.z) > (a.fern ? 0.7 : 0.25) || a.liegt > 0) da = false; if (this.fuehrt && !this.seiteFrei && ((da && this.t > 0.5 && !this.raeumt) || this.t > (this.raeumt ? 8 : min(11, 4.2 + (this.raeumEnde || 0))))) this.bereitFest(); else if (this.fuehrt && this.seiteFrei) { const w = this.T[1 - this.aufTeam]; if (w.some((a) => !a.ki) ? this.t > 7 : this.t > 1.2) this.waehleSeite(w.some((a) => !a.ki) ? false : random() < 0.5); } }
     if (this.zu === 'aufschlag') this.aufschlagSchritt(); else if (!b.tot && (this.zu === 'ballwechsel' || this.zu === 'punkt')) ballSchritt(b, this.ev ||= (art, s) => this.ereignis(art, s)); if (this.live) this.koerper(); this.pruefeOffen();
     if (this.live && (this.n % 6 === 0 || this.neu)) { this.neu = false; this.verteile(); }
     for (const a of this.a) { if (a.fern) { this.fernSchritt(a); continue; } if (a.ki) denke(this, a); this.akteurSchritt(a); }

@@ -59,7 +59,7 @@ export function createTon(o = {}) {
     G.fx = gain(2.5, kleb); G.pub = gain(1.2, kleb); G.umg = gain(1, G.eff); G.uiV = gain(1, G.master); G.ui = gain(1.25, G.uiV);
     G.send = gain(1); const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = hall(1.7, 0.36, 3600, 0.02, [[0.09, 0.6], [0.17, 0.5], [0.29, 0.35]]); G.send.connect(conv); conv.connect(gain(0.45, kleb));
     G.musV = gain(1, G.master); G.duck = gain(1, G.musV); G.lp = ctx.createBiquadFilter(); G.lp.type = 'lowpass'; G.lp.frequency.value = 20000; G.lp.Q.value = 0.3; G.lp.connect(G.duck); regler();
-    if (o.lieder) try { mus = createMusik({ ctx, out: G.lp, BANK, hall, LIEDER: o.lieder, takte: o.takte }); mus.setze(wunsch); } catch (e) { melde('Musik', e); }
+    if (o.stueck) try { mus = o.stueck({ ctx, out: G.lp, laut: () => vol.musik }); mus.setze(wunsch); } catch (e) { melde('Musik', e); } else if (o.lieder) try { mus = createMusik({ ctx, out: G.lp, BANK, hall, LIEDER: o.lieder, takte: o.takte }); mus.setze(wunsch); } catch (e) { melde('Musik', e); }
   }
   function regler() { if (!G) return; const t = ctx.currentTime; G.eff.gain.setTargetAtTime(vol.effekte ** 1.6 * (wunsch.zustand === 'lobby' ? 0.32 : 1), t, 0.12); G.uiV.gain.setTargetAtTime(vol.effekte ** 1.6, t, 0.03); G.musV.gain.setTargetAtTime(vol.musik ** 1.6, t, 0.03); }
   const laeuft = () => ctx && !tot && ctx.state === 'running';
