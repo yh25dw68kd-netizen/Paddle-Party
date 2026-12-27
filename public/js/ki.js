@@ -1,7 +1,6 @@
 // KI: vier echte Positionen, Abstimmung im Team, Schlagwahl. Füllt dieselbe Eingabe wie ein Mensch (a.e).
-import { DT, HX } from './physik.js'; import { weg } from './match.js';
+import { DT, HX } from './physik.js'; import { weg, seite as S } from './match.js';
 const { abs, min, max, hypot, sign, random } = Math; const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
-const S = (t) => (t ? -1 : 1);
 /** Grundstellung eines Akteurs, solange er den Ball nicht nimmt */
 export function stellung(m, a, out) {
   const s = S(a.team), p = m.T[a.team].find((q) => q !== a), b = m.ball; let tk = m.taktik[a.team]; if (p) { if (!p.ki) { a.xs = abs(p.x) > 0.5 ? -sign(p.x) : a.xs; tk = p.z * s < 5 ? 'vorne' : tk === 'vorne' && p.z * s < 6.4 ? 'vorne' : 'hinten'; } else if (m.live && p.x * a.xs > 0.9 && p.schlag) a.xs = -a.xs; else if (p.xs === a.xs && p.i > a.i) p.xs = -a.xs; }

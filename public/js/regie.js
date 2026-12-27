@@ -1,6 +1,6 @@
 // Leben neben dem Spiel: reinkommen, rausgehen, hinsetzen, trinken, telefonieren, Handtuch, reden, zuschauen, abklatschen. Gilt für den eigenen Court und alle Nachbarn.
 // Reine Darstellung in Courtkoordinaten: Regeln und Ball stehen in match.js
-import { clamp, ss } from '../kern/js/kern.js';
+import { clamp, lerp, ss } from '../kern/js/kern.js';
 const { sin, cos, PI, abs, hypot, max, min, random, atan2, exp } = Math; const z = (a, b) => a + random() * (b - a), aus = (l) => l[(random() * l.length) | 0]; const wk = (a, b) => { let d = (b - a) % (2 * PI); return d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d; };
 export const TZ = 0.95; const HAND = ['trink', 'ohr', 'tipp', 'tuch', 'red'];
 /** Stühle eines Courts: s = Seite (-1 links, 1 rechts), je Team zwei; Blick nach außen zum Nachbarcourt */
@@ -20,10 +20,10 @@ export class Person {
   schritt(dt) {
     const a = this.act; this.seit += dt; let zx = 0, zz = 0; const auf = a.sitz > 0.35, W = this.weg, renn = clamp((this.tempo - 1.6) / 2.4);
     if (W.length && !auf) {
-      const p = W[0], dx = p[0] - this.x, dy = p[1] - this.z, d = hypot(dx, dy) || 1e-4, letzt = W.length === 1, nahe = letzt ? 0.07 : p[2] ? 0.34 : 0.75 + 0.35 * renn;
-      const n = W[1], vorbei = n && d < (p[2] ? 0.7 : 1.6) && (dx * (n[0] - p[0]) + dy * (n[1] - p[1])) < 0; if (p !== this.wpA) { this.wpA = p; this.wpT = 0; } this.wpT += dt; /* zu lange am selben Punkt: nicht mehr höflich ausweichen */ const stur = this.wpT > 1.2 + d / max(0.5, this.tempo) + (letzt ? 1 : 0); if (d < nahe || vorbei) { W.shift(); if (!W.length) this.fertig = true; }
+      const p = W[0], dx = p[0] - this.x, dy = p[1] - this.z, d = hypot(dx, dy) || 1e-4, letzt = W.length === 1, nahe = letzt ? 0.07 : p[2] === 2 ? 0.50 : p[2] ? 0.34 : 0.75 + 0.35 * renn;
+      const n = W[1], vorbei = n && d < (p[2] === 2 ? 1.3 : p[2] ? 0.45 : 1.6) && (dx * (n[0] - p[0]) + dy * (n[1] - p[1])) < 0; if (p !== this.wpA) { this.wpA = p; this.wpT = 0; } this.wpT += dt; /* zu lange am selben Punkt: nicht mehr höflich ausweichen */ const stur = this.wpT > 1.2 + d / max(0.5, this.tempo) + (letzt ? 1 : 0); if (d < nahe || vorbei) { W.shift(); if (!W.length) this.fertig = true; }
       else { let rest = d; for (let i = 1; i < W.length; i++) rest += hypot(W[i][0] - W[i - 1][0], W[i][1] - W[i - 1][1]); let ux = dx / d, uz = dy / d; if (n) { /* schon in die nächste Richtung einschwenken: Bogen statt Ecke */ const l = hypot(n[0] - p[0], n[1] - p[1]) || 1, w = ss(1.9 + renn, nahe, d) * (p[2] ? 0.25 : 0.60); ux += ((n[0] - p[0]) / l - ux) * w; uz += ((n[1] - p[1]) / l - uz) * w; const q = hypot(ux, uz) || 1; ux /= q; uz /= q; }
-        const v = min(this.tempo, max(0.35, rest * 1.9)); zx = ux * v; zz = uz * v; if (this.meide && rest > 0.35 && !stur) { [zx, zz] = this.meide(this, zx, zz, v); } }
+        const eng = p[2] ? lerp(p[2] === 2 ? 3.5 : 3.1, 9, ss(0.5, 2.4, d)) : 9; /* um den Netzpfosten herum etwas langsamer */ const v = min(this.tempo, eng, max(0.35, rest * 1.9)); zx = ux * v; zz = uz * v; if (this.meide && rest > 0.35 && !stur) { [zx, zz] = this.meide(this, zx, zz, v); } }
     }
     // Trägheit: Niemand ändert Tempo oder Richtung auf der Stelle
     { const ex = zx - this.vx, ez = zz - this.vz, m = hypot(ex, ez), g = 1 - exp(-(4.6 + 2 * renn) * dt), gr = (W.length ? 3.4 + 3.6 * renn : 5.5) * dt, f = m > 1e-5 ? min(g, gr / m) : 0; this.vx += ex * f; this.vz += ez * f; } if (!W.length && hypot(this.vx, this.vz) < 0.05) this.vx = this.vz = 0; this.x += this.vx * dt; this.z += this.vz * dt; this.v = hypot(this.vx, this.vz);
@@ -53,12 +53,13 @@ export class Truppe {
   /** Körper bleiben Körper: Wer sich trotzdem berührt, schiebt sich sanft aneinander vorbei; Scheiben und Gitter sind fest */
   koerper(dt) {
     const L = this.leute?.() || this.P; for (const p of this.P) { if (!p.an || p.act.sitz > 0.2 || p.gruesst) continue; for (const o of L) { if (o === p) continue; const dx = p.x - o.px, dz = p.z - o.pz, d = hypot(dx, dz) || 0.01, r = o.act?.sitz > 0.4 ? 0.46 : 0.50; if (d < r) { const k = (r - d) * min(1, 9 * dt) * (o.an === false || o.act?.sitz > 0.2 ? 1 : 0.55); p.x += dx / d * k - dz / d * k * 0.35; p.z += dz / d * k + dx / d * k * 0.35; } }
+      { const S = p.z < 0 ? -1 : 1; if (p.netzS && S !== p.netzS && abs(p.x) < this.hx + 0.06 && abs(p.z) < 1) { /* das Netz ist fest: zurück und außen herum */ p.z = p.netzS * 0.2; p.vz = 0; const l = p.weg.at(-1); if (l && l[1] * p.netzS < 0) { const alt = this.s; this.s = p.x < 0 ? -1 : 1; p.weg = this.weg(p, l[0], l[1]); this.s = alt; } } else p.netzS = S; }
       const H = this.hx, tuer = abs(abs(p.z) - TZ) < 0.8; if (!tuer) { const ax = abs(p.x), az = abs(p.z), R = 0.26; if (az < 10 + R && ax > H - R && ax < H + R) p.x = Math.sign(p.x) * (ax > H ? H + R : H - R); else if (ax < H + R && az > 10 - R && az < 10 + R) p.z = Math.sign(p.z) * (az > 10 ? 10 + R : 10 - R); } }
   }
   /** Weg von a nach b, wenn nötig durch die Tür neben dem Netz und um die Stühle herum */
   weg(p, x, zz) {
-    const H = this.hx, innen = (x_, z_) => abs(x_) < H && abs(z_) < 10, i0 = innen(p.x, p.z), i1 = innen(x, zz), W = []; const s = this.s, S = (i0 ? p.z : zz) < 0 ? -1 : 1;
-    if (i0 && !i1) W.push([s * (H - 0.75), S * TZ, 1], [s * (H + 0.75), S * TZ, 1]); else if (!i0 && i1) { if (abs(p.x) < H + 1.7 && abs(p.z) > 3) W.push([s * (H + 2.1), p.z]); if (p.x * s < H) W.push([-s * (H + 1.2), 11.4 * (p.z < 0 ? -1 : 1)], [s * (H + 1.2), 11.4 * (p.z < 0 ? -1 : 1)]); W.push([s * (H + 0.95), S * TZ, 1], [s * (H - 0.75), S * TZ, 1]); } else if (i0 && i1 && p.z * zz < 0) { W.push([s * (H - 0.75), S * TZ, 1], [s * (H + 0.8), S * TZ, 1], [s * (H + 0.8), -S * TZ, 1], [s * (H - 0.75), -S * TZ, 1]); }
+    const H = this.hx, innen = (x_, z_) => abs(x_) < H && abs(z_) < 10, i0 = innen(p.x, p.z), i1 = innen(x, zz), W = [], neben = !i0 && abs(p.x) > H; const s = i1 && neben ? Math.sign(p.x) : this.s, S = (i0 || !i1 ? p.z : zz) < 0 ? -1 : 1; /* von draußen immer durch die Tür auf der eigenen Seite */
+    if (i0 && !i1) W.push([s * (H - 0.75), S * TZ, 1], [s * (H + 0.75), S * TZ, 1]); else if (!i0 && i1) { if (neben && abs(p.x) < H + 1.7 && abs(p.z) > 3) W.push([s * (H + 2.1), p.z]); if (!neben) W.push([-s * (H + 1.2), 11.4 * (p.z < 0 ? -1 : 1)], [s * (H + 1.2), 11.4 * (p.z < 0 ? -1 : 1)]); W.push([s * (H + 0.95), S * TZ, 1], [s * (H - 0.75), S * TZ, 1]); } else if (i0 && i1 && p.z * zz < 0) { W.push([s * (H - 0.75), S * TZ, 1], [s * (H + 0.85), S * TZ, 1], [s * (H + 0.85), -S * TZ, 1], [s * (H - 0.75), -S * TZ, 1]); } else if (neben && !i1 && abs(x) > H && p.x * x < 0) { const q = Math.sign(p.x); /* zur anderen Außenseite quer über die Hälfte */ if (abs(p.x) < H + 1.7 && abs(p.z) > 3) W.push([q * (H + 2.1), p.z]); W.push([q * (H + 0.95), S * TZ, 1], [q * (H - 0.75), S * TZ, 1], [-q * (H - 0.75), S * TZ, 1], [-q * (H + 0.85), S * TZ, 1]); }
     if (!i1 && abs(x) < H + 1.8 && abs(zz) > 3) W.push([s * (H + 2.0), zz]); W.push([x, zz]); return W;
   }
   /** auf der anderen Seite hinaus und den Gang entlang davon */
@@ -79,7 +80,13 @@ export class Truppe {
   /** Einer redet, die anderen hören zu, nicken, antworten */
   redeSchritt(dt) { const K = this.kreis, da = this.P.map((p, i) => i).filter((i) => K.L[i].da && this.P[i].istDa); if (da.length < 2) { K.rede = null; return; } if ((K.dran -= dt) > 0) return; const L = da.filter((i) => i !== K.rede && this.P[i].tat !== 'trink'); if (!L.length || random() < 0.16) { K.rede = null; K.dran = z(0.5, 1.4); return; } const i = aus(L), d = z(2.0, 5.2); K.rede = i; K.dran = d * z(0.85, 1.05); const p = this.P[i]; p.tu('red', d); p.laut = 1; if (random() < 0.35 && L.length > 1) { const q = this.P[aus(L.filter((j) => j !== i))]; if (!q.tat) { q.tu('red', d * 0.4); q.laut = 0.3; } } }
   /** Zurück auf den Platz: ziel(i) → [x, z, rot] */
-  rein(ziel, tempo = 3.2) { this.art = 'rein'; this.ziel = ziel; this.gr = null; this.P.forEach((p, i) => { p.an = true; p.mit = null; p.gruesst = false; p.zB = p.schl = null; p.lass(); p.vor = 0; p.wart = i * 0.12; const [x, zz] = ziel(i); p.geh(this.weg(p, x, zz), tempo * z(0.94, 1.08)); }); }
+  rein(ziel, tempo = 3.2) { this.art = 'rein'; this.ziel = ziel; this.gr = null; this.P.forEach((p, i) => { p.an = true; p.mit = null; p.gruesst = false; p.zB = p.schl = null; p.lass(); p.vor = 0; p.wart = i * 0.12; const [x, zz] = ziel(i); p.geh(this.weg(p, x, zz), tempo * z(0.94, 1.08)); p.reinT = 0; }); }
+  /** Seitenwechsel: jeder läuft durch die Tür neben dem Netz auf die andere Hälfte, die Teams auf verschiedenen Seiten. ziel(i) → [x, z, rot], aussen(i) = Seite */
+  wechsle(ziel, aussen, dauer = 5) {
+    this.art = 'rein'; this.ziel = ziel; this.gr = null; const H = this.hx, alt = this.s, vor = [];
+    this.P.forEach((p, i) => { p.an = true; p.mit = null; p.gruesst = false; p.zB = p.schl = null; p.lass(); p.vor = 0; p.sitzt = false; const [x, zz] = ziel(i), s = this.s = abs(p.x) > H ? Math.sign(p.x) : aussen(i), S = p.z < 0 ? -1 : 1, W = abs(p.x) < H && abs(p.z) < 10 && p.z * zz < 0 ? /* runder Bogen um den Netzpfosten */ [...[[-0.75, 1.20], [0.15, 0.98], [0.75, 0.62], [0.95, 0], [0.75, -0.62], [0.15, -0.98], [-0.75, -1.20]].map(([a, b]) => [s * (H + a), S * b, 2]), [x, zz]] : this.weg(p, x, zz); let l = 0, q = [p.x, p.z]; for (const w of W) { l += hypot(w[0] - q[0], w[1] - q[1]); q = w; } p.geh(W, clamp(l / dauer, 2.6, 5.0)); p.reinT = 0; vor.push([i, s, hypot(p.x - s * H, abs(p.z) - TZ)]); });
+    this.s = alt; /* wer näher an der Tür steht, geht zuerst */ for (const [i, s, d] of vor) this.P[i].wart = 0.1 + (vor.some((v) => v[1] === s && (v[2] < d || (v[2] === d && v[0] < i))) ? 0.35 : 0);
+  }
   get alleDrin() { return this.P.every((p) => !p.an); }
   /** Treffpunkt am Platzrand bei der eigenen Tür */ kreisOrt() { return { x: this.s * (this.hx - 1.9), z: (random() < 0.5 ? -1 : 1) * z(2.2, 3.2), w: random() * 6 }; }
   /** Partie vorbei: zuerst der Mitspieler, dann über dem Netz jeder Gegner, danach raus */
@@ -116,7 +123,8 @@ export class Truppe {
       else if (this.art === 'pause') {
         if (p.mit) { const q = p.mit; if (p.istDa && q.istDa) { p.dreh = atan2(q.x - p.x, q.z - p.z); p.blick = q; p.redT -= dt; if (p.dranT != null) { p.dranT -= dt; if (p.dranT < 0) { const [a, b] = random() < 0.5 ? [p, q] : [q, p]; const d = z(2.2, 5); a.tu('red', d); a.laut = 1; if (b.tat === 'red') b.lass(); if (random() < 0.3) b.tu('trink', 4.2); p.dranT = d * z(0.8, 1.1); } } if (p.redT < 0) { p.mit = q.mit = null; p.ruhe = z(0.3, 1.5); q.ruhe = z(1, 4); p.blick = q.blick = null; } } }
         else if (p.istDa) { if (p.nach && (!p.sitzt || p.act.sitz > 0.9)) { p.tu(p.nach, { trink: 4.2, tuch: z(3, 4.6), ohr: 60, tipp: z(6, 12) }[p.nach]); if (p.nach === 'ohr') { p.tatT = p.tatD = max(4, p.ruhe); p.laut = 1; } p.nach = null; } if (p.dreh_ != null) { p.dreh = p.dreh_; p.dreh_ = null; } if (p.streift && p.w.ohr > 0.9 && random() < dt * 0.35) p.geh([[clamp(p.x + z(-1.4, 1.4), this.s > 0 ? this.hx + 2 : -this.hx - 3.6, this.s > 0 ? this.hx + 3.6 : -this.hx - 2), clamp(p.z + z(-1.6, 1.6), -6, 6)]], 0.8); if ((p.ruhe -= dt) < 0) { p.streift = false; this.weiter(p); } } }
-      else if (this.art === 'rein') { const [x, zz, rot] = this.ziel(i); if (p.weg.length === 1) { p.weg[0][0] = x; p.weg[0][1] = zz; } if (!p.weg.length || hypot(p.x - x, p.z - zz) < 0.12) { p.dreh = rot; if (hypot(p.x - x, p.z - zz) < 0.16 && p.v < 0.7) p.an = false; else if (!p.weg.length) p.geh([[x, zz]], p.tempo); } }
+      else if (this.art === 'rein') { const [x, zz, rot] = this.ziel(i); if ((p.reinT = (p.reinT || 0) + dt) > 15) { /* niemand darf eine Partie aufhalten */ p.x = x; p.z = zz; p.weg = []; p.vx = p.vz = 0; p.netzS = 0; } if (p.weg.length === 1) { p.weg[0][0] = x; p.weg[0][1] = zz; } if (!p.weg.length || hypot(p.x - x, p.z - zz) < 0.12) { p.dreh = rot; if (hypot(p.x - x, p.z - zz) < 0.16 && p.v < 0.7) p.an = false; else if (!p.weg.length) p.geh([[x, zz]], p.tempo); } }
+      /* steht eine Wand zwischen ihm und dem Ziel, ohne dass der Weg noch durch eine Tür führt: Weg neu suchen */ if (this.art !== 'geht' && p.weg.length && !p.weg.some((w) => w[2])) { const l = p.weg.at(-1), H = this.hx, drin = abs(p.x) < H - 0.2 && abs(p.z) < 9.8, raus = abs(p.x) > H + 0.2, zi = abs(l[0]) < H && abs(l[1]) < 10; if ((raus && zi) || (drin && !zi)) p.weg = this.weg(p, l[0], l[1]); }
       p.act.laut = p.laut || 0; p.meide = this.mf ||= (q, x, y, v) => this.meide(q, x, y, v); p.schritt(dt);
     } if (this.art === 'pause' && this.kreis) this.redeSchritt(dt); this.koerper(dt);
   }

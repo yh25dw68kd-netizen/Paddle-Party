@@ -1,6 +1,6 @@
 // Daumensteuerung: eine Hälfte ist der Joystick (entsteht dort, wo man hintippt), die andere der Schlag.
 // Schlag: tippen oder halten. Mit dem Finger am Schirm wischen: hoch = hoher Ball, runter = Smash, seitlich = Richtung.
-import { leerE } from './match.js';
+import { leerE, SD } from './match.js';
 const { abs, max, min, hypot } = Math, clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const R = 54, TOT = 16, ART = 26, VOLL = 78;
 export function baueSteuerung(el) {
@@ -17,7 +17,7 @@ export function baueSteuerung(el) {
   const TA = { KeyW: 'o', KeyS: 'u', KeyA: 'l', KeyD: 'r', ArrowUp: 'o', ArrowDown: 'u', ArrowLeft: 'l', ArrowRight: 'r' }; const tast = () => { S.x = Tst.has('r') - Tst.has('l'); S.y = Tst.has('u') - Tst.has('o'); const l = hypot(S.x, S.y); if (l > 1) { S.x /= l; S.y /= l; } }; const HOLZ = { Space: ['a', 0, 0], KeyI: ['b', 0, -0.6], KeyK: ['y', 0, 0.8], KeyJ: ['a', -1, 0], KeyL: ['a', 1, 0] };
   addEventListener('keydown', (e) => { if (!S.an || e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (TA[e.code]) { Tst.add(TA[e.code]); tast(); e.preventDefault(); } else if (HOLZ[e.code]) { const [k, x, y] = HOLZ[e.code]; S.k = k; S.ziel.x = S.ziel.w = x; S.ziel.y = y; S.halt = S.drueck = true; e.preventDefault(); } }); addEventListener('keyup', (e) => { if (TA[e.code]) { Tst.delete(TA[e.code]); tast(); } else if (HOLZ[e.code]) S.halt = false; });
   /** Eingabe in den Spielkern legen, einmal je Schritt */
-  S.lies = (m, a) => { if (!a) return; const e = a.e; e.x = S.x; e.y = S.y; e.k = S.k; e.halt.a = S.halt; e.drueck.a = S.drueck; if (S.drueck) S.drueck = false; a.ziel.x = S.ziel.x; a.ziel.y = S.ziel.y; a.ziel.w = S.ziel.w || 0; };
+  S.lies = (m, a) => { if (!a) return; const e = a.e; e.x = S.x * SD; e.y = S.y * SD; /* die Kamera steht immer hinter dem eigenen Team */ e.k = S.k; e.halt.a = S.halt; e.drueck.a = S.drueck; if (S.drueck) S.drueck = false; a.ziel.x = S.ziel.x * SD; a.ziel.y = S.ziel.y * SD; a.ziel.w = (S.ziel.w || 0) * SD; };
   S.kraft = (v) => { slK.style.strokeDashoffset = String(1 - v); };
   S.schalte = (an) => { S.an = an; el.classList.toggle('aktiv', an); L = F = null; S.x = S.y = 0; S.halt = S.drueck = false; Tst.clear(); zeigeStick(); zeigeSchlag(); };
   S.leer = leerE; return S;

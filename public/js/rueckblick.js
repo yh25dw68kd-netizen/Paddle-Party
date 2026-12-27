@@ -1,6 +1,6 @@
 // Rückblick: merkt sich die schönsten Ballwechsel der letzten Partie und spielt sie am Startbild auf dem eigenen Court wieder ab.
 // Aufgezeichnet werden nur Wege, Ball und Schläge (keine Bilder), etwa 30 KB je Partie, nur auf diesem Gerät.
-import { pruefeSturz } from './sturzwahl.js';
+import { pruefeSturz } from './sturzwahl.js'; import { SD } from './match.js';
 const { round, min, max, hypot, PI } = Math, r2 = (v) => round(v * 100) / 100, r3 = (v) => round(v * 1000) / 1000;
 const SCHR = 3, KEY = (e) => 'paddleparty.rueck.' + (e ? 'einzel' : 'doppel'), MEHR = 4, LANG = 60 * 26;
 const zu64 = (a) => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096)); return btoa(s); }, aus64 = (t) => { const s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return new Int16Array(b.buffer); };
@@ -9,11 +9,11 @@ export class Aufnahme {
   constructor(A, einzel) { this.einzel = einzel; this.A = A; this.L = []; this.c = null; this.leute = A.map((a) => ({ id: String(a.id ?? ''), look: a.look, outfit: a.kluft, li: a.li ? 1 : 0, team: a.team })); }
   ereignis(art, d) {
     if (art === 'bereit') { this.c = { P: [], B: [], E: [], n: 0, sl: 0, aus: -1, los: 0 }; return; } const c = this.c; if (!c) return; const i = d?.a ? this.A.indexOf(d.a) : -1;
-    if (art === 'aushol' && d.s) { const s = d.s; if (s.art === 'aufschlag' && !c.sl) c.los = max(0, c.n - 45); c.E.push([c.n, 'a', i, { art: s.art, seit: s.seit, k: s.k, v: s.n - this.m.n, x: r2(s.x), y: r2(s.y), z: r2(s.z), dir: s.dir ? s.dir.map(r2) : 0, slice: s.slice ? 1 : 0, wand: s.wand || 0 }]); }
-    else if (art === 'schlag') { c.sl++; const b = this.m.ball; c.E.push([c.n, 's', i, r2(d.p || 0), r2(b.vx), r2(b.vz)]); } else if (art === 'sturz' || art === 'stolper') c.E.push([c.n, art, i, d.w || 0, r2(d.nx || 0), r2(d.nz || 0)]); else if (art === 'punkt') { c.aus = c.n; c.E.push([c.n, 'p', d.team]); } else if (art === 'fehler' || art === 'let') this.c = null;
+    if (art === 'aushol' && d.s) { const s = d.s; if (s.art === 'aufschlag' && !c.sl) c.los = max(0, c.n - 45); c.E.push([c.n, 'a', i, { art: s.art, seit: s.seit, k: s.k, v: s.n - this.m.n, x: r2(s.x * SD), y: r2(s.y), z: r2(s.z * SD), dir: s.dir ? s.dir.map((v) => r2(v * SD)) : 0, slice: s.slice ? 1 : 0, wand: s.wand || 0 }]); }
+    else if (art === 'schlag') { c.sl++; const b = this.m.ball; c.E.push([c.n, 's', i, r2(d.p || 0), r2(b.vx * SD), r2(b.vz * SD)]); } else if (art === 'sturz' || art === 'stolper') c.E.push([c.n, art, i, d.w || 0, r2((d.nx || 0) * SD), r2((d.nz || 0) * SD)]); else if (art === 'punkt') { c.aus = c.n; c.E.push([c.n, 'p', d.team]); } else if (art === 'fehler' || art === 'let') this.c = null;
   }
   schritt(m) {
-    this.m = m; const c = this.c; if (!c) return; if (c.n % SCHR === 0) for (const a of this.A) c.P.push(round(a.x * 1000), round(a.z * 1000), round(wink(0, a.rot) * 10000)); const b = m.ball; if (c.n % 2 === 0) c.B.push(b.tot ? 0 : round(min(30, max(-30, b.x)) * 1000), b.tot ? -1 : round(min(30, b.y) * 1000), b.tot ? 0 : round(min(30, max(-30, b.z)) * 1000)); c.n++;
+    this.m = m; const c = this.c; if (!c) return; if (c.n % SCHR === 0) for (const a of this.A) c.P.push(round(a.x * SD * 1000), round(a.z * SD * 1000), round(wink(0, a.rot + (SD < 0 ? PI : 0)) * 10000) /* immer so, als spielte Team 0 vorne: sonst liefen sie bei der Wiedergabe durchs Netz */); const b = m.ball; if (c.n % 2 === 0) c.B.push(b.tot ? 0 : round(min(30, max(-30, b.x)) * SD * 1000), b.tot ? -1 : round(min(30, b.y) * 1000), b.tot ? 0 : round(min(30, max(-30, b.z)) * SD * 1000)); c.n++;
     if (c.n > LANG) { this.c = null; return; } if (c.aus >= 0 && c.n - c.aus > 100) { this.c = null; if (c.sl >= 2) { c.wert = c.sl + Math.random() * 0.5; this.L.push(c); if (this.L.length > MEHR) this.L.splice(this.L.reduce((k, q, i, L) => (q.wert < L[k].wert ? i : k), 0), 1); } }
   }
   /** Partie vorbei oder verlassen */
