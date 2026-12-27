@@ -95,12 +95,12 @@ export class Truppe {
     this.gr = { R, i: -1, t: 0, L: [] }; for (const p of this.P) { p.an = true; p.mit = null; p.lass(); p.vor = 0; p.wart = 0; p.sitzt = false; }
   }
   grussSchritt(dt, klang) {
-    const g = this.gr; if (g.i < 0 || g.L.every((e) => e.t > 1.05)) {
+    const g = this.gr; if (g.i < 0 || g.L.every((e) => e.t > 0.74)) {
       if (++g.i >= g.R.length) { for (const p of this.P) { p.gruesst = false; p.zB = p.schl = null; p.rueck = false; } this.raus(0.9, this.kreisOrt()); return; }
       g.t = 0; g.L = g.R[g.i].map(([p, q], n) => { const netz = p.z * q.z < 0 || g.i > 0 || this.P.length < 3; let mx, mz, ux = 0, uz = 1; if (netz) { const mitte = g.R[g.i].length > 1 ? (n ? -1 : 1) : 0; mx = mitte ? (abs(p.x) + abs(q.x) > 0.5 && g.i > 1 ? -mitte : mitte) * min(1.1, this.hx * 0.3) : clamp((p.x + q.x) / 2, -1.5, 1.5); mz = 0; if (p.z < 0) [p, q] = [q, p]; uz = -1; } else { mx = clamp((p.x + q.x) / 2, -this.hx + 1.2, this.hx - 1.2); mz = (p.z + q.z) / 2; mz = (mz < 0 ? -1 : 1) * clamp(abs(mz), 1.6, 8); const l = hypot(q.x - p.x, q.z - p.z) || 1; ux = (q.x - p.x) / l; uz = (q.z - p.z) / l; }
         const ab = netz ? 0.56 : 0.50; for (const [a, s] of [[p, -1], [q, 1]]) { a.zB = a.schl = null; a.gruesst = false; a.geh([[mx + ux * ab * s, mz + uz * ab * s]], z(1.5, 2.1)); a.gr = atan2(-ux * s, -uz * s); } return { p, q, mx, mz, ux, uz, netz, t: -1, seit: 0, art: aus(netz ? ['tief', 'faust', 'tief', 'schlaeger', 'spitzen'] : ['high', 'tief', 'high', 'faust', 'schlaeger']) }; });
     }
-    for (const e of g.L) { e.seit += dt; const { p, q } = e; for (const a of [p, q]) if (a.istDa) a.dreh = a.gr; if (e.t < 0) { if ((p.istDa && q.istDa && abs(wk(p.rot, p.gr)) < 0.5 && abs(wk(q.rot, q.gr)) < 0.5) || e.seit > 6) { e.t = 0; p.gruesst = q.gruesst = true; } continue; } const t0 = e.t; e.t += dt; if (t0 < 0.36 && e.t >= 0.36) klang?.({ high: 'klatsch', tief: 'klatsch', faust: 'faust', schlaeger: 'rahmen', spitzen: 'rahmen' }[e.art], e.mx, e.mz); grussZiele(e, e.t); if (e.t > 0.9) p.gruesst = q.gruesst = false; }
+    for (const e of g.L) { e.seit += dt; const { p, q } = e; for (const a of [p, q]) if (a.istDa) a.dreh = a.gr; if (e.t < 0) { const nah = (a) => { const w = a.weg[0]; return a.weg.length < 2 && (!w || hypot(w[0] - a.x, w[1] - a.z) < 0.16 + a.v * 0.30); }; for (const a of [p, q]) if (nah(a) && a.v < 0.9) a.dreh = a.gr; /* die Hand geht schon auf den letzten Schritten hinaus */ if ((nah(p) && nah(q) && abs(wk(p.rot, p.gr)) < 0.75 && abs(wk(q.rot, q.gr)) < 0.75) || e.seit > 6) { e.t = 0; p.gruesst = q.gruesst = true; } continue; } const t0 = e.t; e.t += dt; if (t0 < 0.36 && e.t >= 0.36) klang?.({ high: 'klatsch', tief: 'klatsch', faust: 'faust', schlaeger: 'rahmen', spitzen: 'rahmen' }[e.art], e.mx, e.mz); grussZiele(e, e.t); if (e.t > 0.9) p.gruesst = q.gruesst = false; }
   }
   /** Was als Nächstes? Jeder nach Laune, nie zwei Mal dasselbe */
   weiter(p) {
