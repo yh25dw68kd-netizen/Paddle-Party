@@ -90,7 +90,7 @@ export class Match {
     if (this.live && (this.n % 6 === 0 || this.neu)) { this.neu = false; this.verteile(); }
     if (this.zu === 'punkt' && this.wendeT > 0 && this.t > this.wendeT && (this.t > this.wendeT + 1.6 || !(this.feiert || this.a.some((a) => a.liegt > 0)))) this.wende();
     for (const a of this.a) { if (this.gewendet) break; if (a.fern) { this.fernSchritt(a); continue; } if (a.ki) denke(this, a); this.akteurSchritt(a); }
-    for (const T of this.T) if (T.length > 1) this.rempeln(T[0], T[1]);
+    for (const T of this.T) if (T.length > 1) { this.rempeln(T[0], T[1]); for (const a of T) if (a.innen !== false) { /* niemand wird durch die Scheibe geschoben */ const w = HX - 0.34; if (abs(a.x) > w && !(abs(a.z * seite(a.team) - TUER) < TB)) a.x = w * sign(a.x); if (abs(a.z) > 9.6) a.z = 9.6 * sign(a.z); } }
     if (this.live && this.fuehrt && !this.offen && b.y < 0.05 && hypot(b.vx, b.vz) < 0.4) this.punkt(this.boden && b.z * seite(this.schlagTeam) < 0 ? this.schlagTeam : 1 - this.schlagTeam, 'Aus', null); // Sicherheit: nichts hängt
     if (this.live && this.fuehrt && this.t > 14) this.punkt(1 - this.schlagTeam, 'Aus', null);
     if (this.zu === 'punkt' && this.fuehrt) { if (!this.pause) this.warteT -= DT; if (this.warteT <= 0) this.weiter(); }
