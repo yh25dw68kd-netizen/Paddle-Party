@@ -4,7 +4,7 @@
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* ohne Speicher */ } return null; };
 const zufall = (n) => { const a = crypto.getRandomValues(new Uint8Array(n)); return [...a].map((b) => (b % 36).toString(36)).join(''); };
 let S = LS('paddleparty.schluessel'); if (!S || S.length < 20) { S = zufall(32); LS('paddleparty.schluessel', S); }
-const EIS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }], jetzt = () => performance.now();
+const EIS = [{ urls: ['stun:stun.cloudflare.com:3478'] }], jetzt = () => performance.now();
 
 class Raum {
   constructor(name) {
