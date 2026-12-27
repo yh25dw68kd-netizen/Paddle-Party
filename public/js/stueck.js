@@ -20,11 +20,11 @@ export function baueStueck({ ctx, out, url, laut }) {
   const spiele = (wann, ab, ein) => { const s = ctx.createBufferSource(), h = ctx.createGain(); s.buffer = buf; s.connect(h); h.connect(g); h.gain.setValueAtTime(ein ? 0 : 1, wann); if (ein) h.gain.linearRampToValueAtTime(1, wann + UE); s.start(wann, Math.max(0, ab - AB)); s.onended = () => { try { h.disconnect(); } catch { /* egal */ } }; return { s, h, t0: wann, p0: ab }; };
   const wo = (t) => akt.p0 + (t - akt.t0);
   return {
-    lauf: false, grundton: 57, bereit() {}, /** zum Prüfen */ get stand() { return akt ? { pos: wo(ctx.currentTime), plan, war } : null; },
+    lauf: false, grundton: 57, bereit() {}, /** schon vor dem ersten Ton laden und entpacken */ vorladen: () => lade(), /** zum Prüfen */ get stand() { return akt ? { pos: wo(ctx.currentTime), plan, war } : null; },
     setze(w) { soll = w.zustand !== 'aus'; /* läuft überall durch, auch im Spiel */ },
     takt() {
       const t = ctx.currentTime, an = soll && laut() > 0; if (an && !buf) { lade(); return; }
-      if (an && !akt) { akt = spiele(t + 0.05, pos, false); plan = naechster(pos, war); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(1, t, 0.7); aus = 0; }
+      if (an && !akt) { akt = spiele(t + 0.05, pos, false); plan = naechster(pos, war); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(1, t, 0.35); aus = 0; }
       else if (an && aus) { aus = 0; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(1, t, 0.5); }
       else if (!an && akt && !aus) { aus = t + 2.4; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.45); }
       if (!akt) return; if (aus && t > aus) { pos = wo(t); try { akt.s.stop(); } catch { /* schon aus */ } akt = null; if (pos > 98 || pos < AB) pos = 26.5426; return; }
