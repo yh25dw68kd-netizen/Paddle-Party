@@ -101,6 +101,7 @@ export class Match {
     for (const [a, s] of [[p, -1], [q, 1]]) if (a.ki && !a.fern && a.liegt <= 0 && !(a.schlag && a.schlag.n > n) && d < 0.95) { const k = (0.95 - d) * (0.045 + 0.012 * max(0, vn)); a.x += nx * s * k; a.z += nz * s * k; } // die KI geht einem aus dem Weg, so gut sie kann
     if (d >= 0.52) return; const fp = p.fern ? 0 : 1, fq = q.fern ? 0 : 1, su = fp + fq; if (su) { const k = (0.52 - d) / su; p.x -= nx * k * fp; p.z -= nz * k * fp; q.x += nx * k * fq; q.z += nz * k * fq; }
     if (vn <= 0) return; const vp = max(0, p.vx * nx + p.vz * nz), vq = max(0, -(q.vx * nx + q.vz * nz)); p.vx -= nx * vn * 0.62 * fp; p.vz -= nz * vn * 0.62 * fp; q.vx += nx * vn * 0.62 * fq; q.vz += nz * vn * 0.62 * fq;
+    if (!this.live) return; // zwischen den Ballwechseln (Abklatschen, Bälle holen, Seitenwechsel) schieben sie sich nur weg, da stolpert und stürzt keiner
     if (vn < 1.7 || n - max(p.rempN ?? -999, q.rempN ?? -999) < 55) return; p.rempN = q.rempN = n; const t = clamp((vn - 2.5) / 3.0), leg = p.liegt > 0 || q.liegt > 0; this.melde('rempler', { a: p, b: q, x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, v: vn });
     for (const [a, anteil, s] of [[p, vq, -1], [q, vp, 1]]) { if (a.fern || a.liegt > 0) continue; this.umwerfen(a, random() < (leg ? 0.65 : t * (0.30 + 0.70 * anteil / (vp + vq + 0.01))) ? 'sturz' : 'stolper', nx * s, nz * s, vn); }
   }
