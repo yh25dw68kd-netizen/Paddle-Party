@@ -2,8 +2,8 @@
 const UA = navigator.userAgent, IPHONE = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), ANDROID = /Android/.test(UA), CRIOS = /CriOS/.test(UA), SAMSUNG = /SamsungBrowser/.test(UA);
 /** Vorschau-Browser in anderen Apps können nichts installieren */ const EINGEBETTET = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|TikTok|Snapchat|; wv\)/.test(UA) || (IPHONE && !/Safari\//.test(UA));
 const NEU = +(UA.match(/Version\/(\d+)/)?.[1] || 26) >= 26; /* ab iOS 26 steckt Teilen hinter den drei Punkten */
-let frage = null; const hoerer = new Set(), ruf = () => { for (const f of hoerer) f(); };
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); frage = e; ruf(); }); addEventListener('appinstalled', () => { frage = null; ruf(); });
+let frage = null; const hoerer = new Set(), ruf = (da) => { for (const f of hoerer) f(da); };
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); frage = e; ruf(false); /* der Browser bietet es nur an, solange die App fehlt */ }); addEventListener('appinstalled', () => { frage = null; ruf(true); });
 export const alsApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 export const beiInstall = (f) => hoerer.add(f), direkt = () => !!frage;
 /** Fenster des Browsers öffnen; true = installiert */ export async function installiere() { const f = frage; if (!f) return false; frage = null; f.prompt(); const w = await f.userChoice.catch(() => null); ruf(); return w?.outcome === 'accepted'; }
@@ -38,17 +38,17 @@ const SCHRITTE = {
     [B.dialogAndroid, 'Installieren', 'Kurz bestätigen. Nach ein paar Sekunden erscheint das Symbol.'],
     [B.fertig, 'Fertig', 'Paddle Party liegt jetzt am Startbildschirm und startet ohne Browserleiste. Dein Profil ist gleich dabei.']],
 };
-/** Anleitung im Einblendblatt. w: {h, zeigeBlatt, zuBlatt, seg, melde, klick} */
+/** Anleitung im Einblendblatt. w: {h, zeigeBlatt, zuBlatt, seg, melde, klick, fertig} */
 export function zeigeAnleitung(w) {
-  const { h, zeigeBlatt, zuBlatt, seg, melde, klick } = w; let art = ANDROID ? 'android' : 'iphone', i = 0;
+  const { h, zeigeBlatt, zuBlatt, seg, melde, klick, fertig } = w; let art = ANDROID ? 'android' : 'iphone', i = 0;
   const kopiere = async () => { try { await navigator.clipboard.writeText(location.origin); melde('Link kopiert'); } catch { melde(location.origin); } };
   const bau = () => {
     const L = SCHRITTE[art](), [bild, titel, t] = L[i], letzt = i === L.length - 1, geh = (d) => { klick('ui_reiter'); i += d; bau(); };
-    const e = h('div', { class: 'anl' }, h('h1', {}, 'Als App installieren'), seg([['iphone', 'iPhone'], ['android', 'Android']], art, (v) => { art = v; i = 0; bau(); }),
+    const e = h('div', { class: 'anl' }, h('h1', {}, 'App installieren'), seg([['iphone', 'iPhone'], ['android', 'Android']], art, (v) => { art = v; i = 0; bau(); }),
       EINGEBETTET && i === 0 ? h('p', { class: 'anlh' }, 'Du bist gerade im Vorschau-Fenster einer anderen App. Öffne den Link zuerst in ' + (IPHONE ? 'Safari' : 'Chrome') + '.', h('button', { class: 'knopf k', an: kopiere }, 'Link kopieren')) : null,
       h('div', { class: 'anlb', svg: bild() }), h('div', { class: 'anlt', 'aria-live': 'polite' }, h('b', {}, letzt ? titel : `${i + 1}. ${titel}`), h('p', {}, t)),
       h('div', { class: 'anlp', 'aria-hidden': 'true' }, L.map((_, k) => h('i', { class: k === i ? 'an' : '' }))),
-      h('div', { class: 'zwei' }, h('button', { class: 'knopf', an: i ? () => geh(-1) : zuBlatt }, i ? 'Zurück' : 'Schließen'), h('button', { class: 'knopf hell', an: letzt ? zuBlatt : () => geh(1) }, letzt ? 'Alles klar' : 'Weiter')));
+      h('div', { class: 'zwei' }, h('button', { class: 'knopf', an: i ? () => geh(-1) : zuBlatt }, i ? 'Zurück' : 'Schließen'), h('button', { class: 'knopf hell', an: letzt ? () => { zuBlatt(); fertig(); } : () => geh(1) }, letzt ? 'Ist installiert' : 'Weiter')));
     zeigeBlatt(e);
   }; bau();
 }
