@@ -7,7 +7,7 @@
 @font-face{font-family:'Big Shoulders Display';font-weight:900;font-display:swap;src:url(../kern/assets/fonts/big-shoulders-display-latin-900-normal.woff2) format('woff2')}
 :root{color-scheme:dark;--tief:#0c2230;--fl:#12314a;--fl2:#1b4260;--blau:#1c7fb4;--ball:#d9f04a;--w:#fffaf0;--leise:#a9c4d3;--rot:#ff7a5c;--ot:env(safe-area-inset-top,0px);--ob:env(safe-area-inset-bottom,0px);--ol:env(safe-area-inset-left,0px);--or:env(safe-area-inset-right,0px);--z:'Schulter',Impact,'Arial Narrow',sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-/* App vom Homescreen: iOS 26 macht das Fenster um die Statusleiste zu niedrig, solange das Dokument kürzer als der Bildschirm ist (WebKit 301108). Oben liegt ein Weichzeichner, darum mehr Abstand */
+/* App vom Homescreen: iOS 26 macht das Fenster um die Statusleiste zu niedrig, solange das Dokument kürzer als der Bildschirm ist (WebKit 301108). Oben liegt ein Weichzeichner von iOS, darum mehr Abstand. Den Stil der Statusleiste merkt sich iOS beim Installieren: neu = durchscheinend, Seite reicht bis ganz oben (Abstand > 0). Ältere Installationen mit fester Leiste beginnen darunter (Abstand 0) und brauchen den Streifen #rand, sonst wird die Anzeige unscharf */
 @media(display-mode:standalone){:root{--ot:calc(env(safe-area-inset-top,0px)*1.5)}}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--tief);color:var(--w);font:500 17px/1.35 Barlow,'Arial Narrow',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 [hidden]{display:none!important}h1,h2,p{margin:0;font-weight:inherit}button,input,a{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;text-align:inherit}a{text-decoration:none}:focus-visible{outline:2px solid var(--ball);outline-offset:2px}
@@ -94,7 +94,7 @@ h1{font:900 40px/.95 var(--z)}h2{font-size:15px;font-weight:600;color:var(--leis
 @media(prefers-reduced-motion:reduce){.seite,#blatt,#blatt>div,#zettel>div{animation:none}}
 
 @supports(-webkit-touch-callout:none){@media(display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)));overflow:visible}body{overflow:visible}}}
-#rand{display:none}@media(display-mode:standalone){#rand{display:block;position:fixed;top:0;left:0;right:0;height:12px;background:#0c2230;z-index:99}}
+#rand{display:none}@supports(-webkit-touch-callout:none){@media(display-mode:standalone) and (orientation:portrait){:root{--ot:max(calc(env(safe-area-inset-top,0px)*1.5),12px)}#rand{display:block;position:fixed;top:0;left:0;right:0;height:max(0px,calc(12px - env(safe-area-inset-top,0px)));background:#0c2230;z-index:99}}}
 
 .kform{display:grid;gap:10px}#blatt .kfehler{color:var(--rot);font-weight:600;min-height:1.3em;font-size:15px}.kkarte{display:grid;gap:8px;padding:14px;border-radius:16px;background:#ffffff12;margin:4px 0 8px}.kkarte b{font-size:18px}.kkarte span{color:var(--leise);overflow:hidden;text-overflow:ellipsis}.kkarte .knopf{width:100%;font-size:16px}
 
