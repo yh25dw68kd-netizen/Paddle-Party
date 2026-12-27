@@ -51,7 +51,7 @@ export function netzLast(a, g = 1) {
 }
 /** Stoß, der nicht umwirft: Der Oberkörper wird von der Berührung weggedrückt, ein Ausfallschritt fängt ihn ab. a: {lx, lz Stoßrichtung im Figurenraum, st Stärke 0..1} */
 AKT.stoss = (q, t, a, F) => {
-  const u = t / a.dur, st = 0.45 + 0.75 * (a.st ?? 0.5), w = S(0, 0.10, u) * exp(-max(0, u - 0.10) * 3.2) * (1 - S(0.75, 1, u)), n = sin(max(0, u - 0.08) * 11) * exp(-u * 3.5), lx = a.lx || 0, lz = a.lz || 0, z1 = a.z1 || 0;
+  const u = t / a.dur, st = 0.38 + 0.45 * (a.st ?? 0.5), w = S(0, 0.10, u) * exp(-max(0, u - 0.10) * 3.2) * (1 - S(0.75, 1, u)), n = sin(max(0, u - 0.08) * 11) * exp(-u * 3.5), lx = a.lx || 0, lz = a.lz || 0, z1 = a.z1 || 0;
   // erst die getroffene Schulter, dann Becken und Kopf hinterher
   const kopf = S(0.04, 0.18, u) * exp(-max(0, u - 0.18) * 3.4); q[P.spP] += (0.30 * lz * w + 0.10 * n) * st; q[P.chP] += (0.34 * lz * w) * st; q[P.spR] -= 0.30 * lx * w * st; q[P.chR] -= 0.26 * lx * w * st; q[P.chY] += (0.55 * lx * w - 0.18 * n * Math.sign(lx || z1)) * st; q[P.hipR] -= 0.16 * lx * w * st; q[P.hipP] += 0.18 * lz * w * st; q[P.hy] -= (0.05 + 0.13 * S(0.08, 0.3, u) * (1 - S(0.4, 0.85, u))) * st; q[P.heR] += 0.40 * lx * (S(0, 0.08, u) - kopf * 1.5) * st * (1 - S(0.6, 1, u)); q[P.heP] -= 0.35 * lz * (S(0, 0.08, u) - kopf * 1.4) * st * (1 - S(0.6, 1, u));
   const aw = S(0.03, 0.18, u) * (1 - S(0.55, 0.95, u)) * st; armL(q, 0.70 + 0.18 * max(0, lx), 0.10 + 0.30 * max(0, -lx) + 0.12 * z1, 0.25 - 0.35 * lz, min(1, aw)); armR(q, 0.70 + 0.18 * max(0, -lx), 0.05 + 0.30 * max(0, lx) - 0.12 * z1, 0.25 - 0.35 * lz, min(1, aw * 0.9)); q[P.jaw] = max(q[P.jaw], 0.5 * w);
