@@ -1,4 +1,4 @@
-// Musik fürs Menü: ein aufgenommener Titel („Sport Sports Rock Music“, LNPlusMusic), der nie zweimal gleich abläuft.
+// Musik für Menü und Spiel: ein aufgenommener Titel („Sport Sports Rock Music“, LNPlusMusic), der nie zweimal gleich abläuft.
 // Die Aufnahme liegt exakt im Raster (98 BPM) und wiederholt Teile fast unverändert. An diesen Stellen springt die Wiedergabe mit 30 ms Überblendung an eine gleich klingende,
 // mal zurück, mal nach vorn. So gibt es keinen Schleifenpunkt, den man wiedererkennt. Zeiten in Sekunden der Originalaufnahme.
 const AB = 1.6, UE = 0.030, R = Math.random;
@@ -21,7 +21,7 @@ export function baueStueck({ ctx, out, url, laut }) {
   const wo = (t) => akt.p0 + (t - akt.t0);
   return {
     lauf: false, grundton: 57, bereit() {}, /** zum Prüfen */ get stand() { return akt ? { pos: wo(ctx.currentTime), plan, war } : null; },
-    setze(w) { soll = w.zustand === 'lobby'; },
+    setze(w) { soll = w.zustand !== 'aus'; /* läuft überall durch, auch im Spiel */ },
     takt() {
       const t = ctx.currentTime, an = soll && laut() > 0; if (an && !buf) { lade(); return; }
       if (an && !akt) { akt = spiele(t + 0.05, pos, false); plan = naechster(pos, war); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(1, t, 0.7); aus = 0; }

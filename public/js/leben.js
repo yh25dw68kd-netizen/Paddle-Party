@@ -75,7 +75,7 @@ export function baueLeben({ G, ball, ton }) {
     zeit() { return feier ? feier.t : tricks[0] ? tricks[0].t : 99; },
     /** Spiel steht (Pause, danach): nur Bälle und Taschen zeichnen */ still(dt, taschen = true) { feier = null; for (const k of [...tricks]) fertig(k); tricks = []; lose.schritt(dt); lose.zeichne(); A.forEach((a, i) => { const t = TA[i]; t.g.visible = taschen && a.tasche > 0 && a.fig.gruppe.visible; if (t.g.visible) { t.g.matrix.copy(tasche(a)); t.g.matrixWorldNeedsUpdate = true; } }); },
     /** Hand- und Schlägerziele für eine Figur in diesem Bild */
-    ziele(a) { return a.zieleB || null; },
+    ziele(a) { if (a.zieleB && !(feier && (feier.p === a || feier.q === a)) && !hat(a)) a.zieleB = null; /* abgebrochener Jubel darf keine Hand in der Luft stehen lassen */ return a.zieleB || null; },
     nachBild() { spuren.nachBild(); }, /** zum Prüfen: Jubel oder Trick sofort zeigen */ probe(was, art, p, q) { if (was === 'jubel') { feier = { art, p, q, mx: 0, mz: 0, ux: 0, uz: 0, t: -1, seit: 0 }; } else { const b = lose.neu(p.x + sin(p.rot) * 0.5, RB, p.z + cos(p.rot) * 0.5); tricks = [{ a: p, b, t: -1, art, zeit: 0 }]; } }, taschenort(a) { return V.setFromMatrixPosition(tasche(a)); },
   };
   // ---------- Ball aufheben: vier Arten
