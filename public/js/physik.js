@@ -11,7 +11,7 @@ export const netzhoehe = (x) => 0.88 + 0.04 * min(1, abs(x) / HX);
 /** Glas- und Gitterhöhe an der Wand; d = Abstand zur Rückwand bei Seitenwänden, sonst -1 */
 export const wand = (d) => (d < 0 ? [3, 4] : d < 2 ? [3, 4] : d < 4 ? [2, 3] : [0, 3]);
 export const ball = () => ({ x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, s: 1, q: 1, raus: false, tot: false }); // q = -1: dieses Gerät sieht den Platz um 180° gedreht
-const kop = (a, b) => { a.x = b.x; a.y = b.y; a.z = b.z; a.vx = b.vx; a.vy = b.vy; a.vz = b.vz; a.wx = b.wx; a.wy = b.wy; a.wz = b.wz; a.s = b.s; a.q = b.q; a.raus = b.raus; a.tot = b.tot; return a; }; export const kopiere = kop;
+const kop = (a, b) => { a.x = b.x; a.y = b.y; a.z = b.z; a.vx = b.vx; a.vy = b.vy; a.vz = b.vz; a.wx = b.wx; a.wy = b.wy; a.wz = b.wz; a.s = b.s; a.q = b.q; a.raus = b.raus; a.tot = b.tot; a.git = b.git; return a; }; export const kopiere = kop;
 const rnd = (b) => { b.s = (Math.imul(b.s ^ (b.s >>> 15), 1 | b.s) + 0x6d2b79f5) >>> 0; return ((b.s ^ (b.s >>> 14)) >>> 0) / 4294967296; };
 /** Abprall an Ebene mit Normale n: e Rückprall, mu Reibung */
 function prall(b, nx, ny, nz, e, mu) {
@@ -20,6 +20,11 @@ function prall(b, nx, ny, nz, e, mu) {
   const rx = -R * nx, ry = -R * ny, rz = -R * nz; const ux = tx + b.wy * rz - b.wz * ry, uy = ty + b.wz * rx - b.wx * rz, uz = tz + b.wx * ry - b.wy * rx, u = hypot(ux, uy, uz) + 1e-9;
   const J = min(mu * (1 + e) * -vn, u * 1.08 / (1 + 1 / AL)), jx = -ux / u * J, jy = -uy / u * J, jz = -uz / u * J;
   b.vx = tx + jx - e * vn * nx; b.vy = ty + jy - e * vn * ny; b.vz = tz + jz - e * vn * nz; const k = 1 / (AL * R * R); b.wx += (ry * jz - rz * jy) * k; b.wy += (rz * jx - rx * jz) * k; b.wz += (rx * jy - ry * jx) * k; return -vn;
+}
+/** Gitter ist unberechenbar: Mal springt der Ball fast sauber ab, mal erwischt er einen Draht oder Knoten und schießt schräg weg, steigt oder fällt tot herunter. b.git merkt sich 0..1, wie wild es war; der Zufall steckt im Ball, daher sehen online alle dasselbe */
+function gitter(b, nx, nz) {
+  const k = b.git = 0.10 + 0.90 * Math.pow(rnd(b), 1.2), s = prall(b, nx, 0, nz, 0.50 + (rnd(b) - 0.5) * (0.12 + 0.40 * k), 0.5), w = (rnd(b) - 0.5) * 1.25 * k, c = Math.cos(w), d = Math.sin(w), x = b.vx * c + b.vz * d, z = b.vz * c - b.vx * d; b.vx = x; b.vz = z; b.vy += (rnd(b) - 0.5) * s * (0.22 + 0.50 * k);
+  const vn = b.vx * nx + b.vz * nz, mi = 0.5 + 0.06 * s; if (vn < mi) { b.vx += nx * (mi - vn); b.vz += nz * (mi - vn); } const t = 1 - 0.45 * k; b.wx *= t; b.wy *= t; b.wz *= t; return s;
 }
 /** ein Teilschritt; ruft ev(art, stärke) bei Berührungen */
 export function teil(b, h, ev, frei) {
@@ -31,8 +36,8 @@ export function teil(b, h, ev, frei) {
   if (b.raus) { // draußen: zurück über die Wand, von außen ans Gitter oder ins Publikum
     if (abs(b.x) < HX && abs(b.z) < HZ) { const seit = abs(x0) >= HX, m = seit ? wand(HZ - abs(b.z))[1] : 4; if (b.y > m || (seit && tuer(b.z, b.y))) { b.raus = false; ev?.('rein', v); } else if (seit) { b.x = sign(x0) * (HX + R); b.vx *= -0.4; ev?.('aussen', v); } else { b.z = sign(z0) * (HZ + R); b.vz *= -0.4; ev?.('aussen', v); } }
     else if ((abs(b.x) > TRX || abs(b.z) > TRZ) && b.y < tribH(b.x, b.z)) { b.vx = b.vy = b.vz = 0; b.tot = true; ev?.('publikum', v); } return; }
-  if (abs(b.x) > HX - R && b.vx * b.x > 0) { const [g, m] = wand(HZ - abs(b.z)), n = -sign(b.x); if (b.y < m && !tuer(b.z, b.y)) { const gl = b.y < g; if (gl) { const s = prall(b, n, 0, 0, max(0.62, 0.82 - 0.008 * abs(b.vx)), 0.2); b.x = (HX - R) * -n; ev?.('glas', s); } else { const s = prall(b, n, 0, 0, 0.42 + rnd(b) * 0.16, 0.5); b.x = (HX - R) * -n; b.vy += (rnd(b) - 0.5) * s * 0.35; b.vz += (rnd(b) - 0.5) * s * 0.35 * b.q; ev?.('gitter', s); } } else if (abs(b.x) > HX + R) { b.raus = true; ev?.('raus', v); } }
-  if (abs(b.z) > HZ - R && b.vz * b.z > 0) { const [g, m] = wand(-1), n = -sign(b.z); if (b.y < m) { const gl = b.y < g; if (gl) { const s = prall(b, 0, 0, n, max(0.62, 0.82 - 0.008 * abs(b.vz)), 0.2); b.z = (HZ - R) * -n; ev?.('glas', s); } else { const s = prall(b, 0, 0, n, 0.42 + rnd(b) * 0.16, 0.5); b.z = (HZ - R) * -n; b.vy += (rnd(b) - 0.5) * s * 0.35; b.vx += (rnd(b) - 0.5) * s * 0.35 * b.q; ev?.('gitter', s); } } else if (abs(b.z) > HZ + R) { b.raus = true; ev?.('raus', v); } }
+  if (abs(b.x) > HX - R && b.vx * b.x > 0) { const [g, m] = wand(HZ - abs(b.z)), n = -sign(b.x); if (b.y < m && !tuer(b.z, b.y)) { const gl = b.y < g; if (gl) { const s = prall(b, n, 0, 0, max(0.62, 0.82 - 0.008 * abs(b.vx)), 0.2); b.x = (HX - R) * -n; ev?.('glas', s); } else { const s = gitter(b, n, 0); b.x = (HX - R) * -n; ev?.('gitter', s); } } else if (abs(b.x) > HX + R) { b.raus = true; ev?.('raus', v); } }
+  if (abs(b.z) > HZ - R && b.vz * b.z > 0) { const [g, m] = wand(-1), n = -sign(b.z); if (b.y < m) { const gl = b.y < g; if (gl) { const s = prall(b, 0, 0, n, max(0.62, 0.82 - 0.008 * abs(b.vz)), 0.2); b.z = (HZ - R) * -n; ev?.('glas', s); } else { const s = gitter(b, 0, n); b.z = (HZ - R) * -n; ev?.('gitter', s); } } else if (abs(b.z) > HZ + R) { b.raus = true; ev?.('raus', v); } }
 }
 export function schritt(b, ev) { for (let i = 0; i < SUB; i++) teil(b, H, ev); }
 /** Flugbahn vorausrechnen: gleiche Schritte wie das Spiel, daher genau. n = Zahl der Punkte, f = Float32Array [x y z vx vy vz], bo = Bodenkontakte bisher, gl = Wand seit letztem Boden, ev = Ereignisse */

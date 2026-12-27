@@ -3,7 +3,7 @@ export const BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'jaw', '
 export const B = {}; BONES.forEach((b, i) => { B[b] = i; });
 export const NB = BONES.length;
 /** zusätzliche Zeilen in der Knochentextur: Drehknochen Oberarm L, Unterarm L, Oberarm R, Unterarm R, halbe Schulter L, R */
-export const ZUS = 6; const ZU = [B.armL, B.foreL, B.armR, B.foreR, B.armL, B.armR];
+export const ZUS = 8; const ZU = [B.armL, B.foreL, B.armR, B.foreR, B.armL, B.armR, B.handL, B.handR]; /* die letzten zwei: Hand im Maß des Körpers, damit sie nahtlos am Unterarm sitzt */
 const PAR = [-1, 0, 1, 2, 3, 4, 5, 3, 7, 8, 9, 3, 11, 12, 13, 1, 15, 16, 17, 1, 19, 20, 21, 5];
 const J = {
   root: [0, 0, 0], hips: [0, 0.9, 0], spine: [0, 0.99, 0], chest: [0, 1.12, -0.005], neck: [0, 1.345, -0.012], head: [0, 1.405, 0], jaw: [0, 1.475, 0.03], tail: [0, 1.57, -0.145],
@@ -110,9 +110,9 @@ export class Rig {
     const R = this.R, S = this.S, X = this.X, REST0 = this.rest || REST, K = 2.6, ox = -1.2, oy = -0.2, oz = -1.2; if (this.dreh) this.verdrehe(); const D = this.dreh ? this.D : null;
     for (let z = 0; z < NB + ZUS; z++) {
       const b = z < NB ? z : ZU[z - NB]; const i = b * 9, k = b * 3, o = z * 16; if (this.hide[b]) { const h = this.hide[b] - 1; const x = X[h * 3], y = X[h * 3 + 1], q3 = X[h * 3 + 2]; for (let q = 0; q < 12; q++) out[o + q] = 0; out[o] = out[o + 5] = out[o + 10] = 1e-5; out[o + 12] = x; out[o + 13] = y; out[o + 14] = q3; out[o + 15] = 1; continue; }
-      const Q = z >= NB && D ? D : R, qi = Q === R ? i : (z - NB) * 9; const rx = REST0[k], ry = REST0[k + 1], rz = REST0[k + 2];
+      const hd = z >= NB + 6, Q = z >= NB && D && !hd ? D : R, qi = Q === R ? i : (z - NB) * 9; const RE_ = hd && this.gel ? this.gel : REST0, rx = RE_[k], ry = RE_[k + 1], rz = RE_[k + 2], hS = hd && this.gel ? this.shape.h : 0;
       for (let r = 0; r < 3; r++) {
-        const a = Q[qi + r * 3], c = Q[qi + r * 3 + 1], e = Q[qi + r * 3 + 2]; const m0 = a * S[i] + c * S[i + 3] + e * S[i + 6], m1 = a * S[i + 1] + c * S[i + 4] + e * S[i + 7], m2 = a * S[i + 2] + c * S[i + 5] + e * S[i + 8];
+        const a = Q[qi + r * 3], c = Q[qi + r * 3 + 1], e = Q[qi + r * 3 + 2]; const m0 = hS ? a * hS : a * S[i] + c * S[i + 3] + e * S[i + 6], m1 = hS ? c * hS : a * S[i + 1] + c * S[i + 4] + e * S[i + 7], m2 = hS ? e * hS : a * S[i + 2] + c * S[i + 5] + e * S[i + 8];
         out[o + r] = m0 * K; out[o + 4 + r] = m1 * K; out[o + 8 + r] = m2 * K; out[o + 12 + r] = X[k + r] + m0 * (ox - rx) + m1 * (oy - ry) + m2 * (oz - rz);
       }
       out[o + 3] = out[o + 7] = out[o + 11] = 0; out[o + 15] = 1;
@@ -127,7 +127,7 @@ export function achse(o, u, w) { const c = cos(w), s = sin(w), t = 1 - c, [x, y,
 /** kürzeste Drehung von a nach b (normiert) */
 function kurz(o, ax, ay, az, bx, by, bz) { const vx = ay * bz - az * by, vy = az * bx - ax * bz, vz = ax * by - ay * bx, c = ax * bx + ay * by + az * bz, k = 1 / max(0.02, 1 + c); o[0] = vx * vx * k + c; o[1] = vx * vy * k - vz; o[2] = vx * vz * k + vy; o[3] = vx * vy * k + vz; o[4] = vy * vy * k + c; o[5] = vy * vz * k - vx; o[6] = vx * vz * k - vy; o[7] = vy * vz * k + vx; o[8] = vz * vz * k + c; }
 /** halbe Drehung, leicht aufgeblasen gegen das Einfallen des Gelenks */
-function halb(o, m) { let w = sqrt(max(0, 1 + m[0] + m[4] + m[8])) / 2, x, y, z; if (w > 1e-3) { x = (m[7] - m[5]) / (4 * w); y = (m[2] - m[6]) / (4 * w); z = (m[3] - m[1]) / (4 * w); } else { x = 0; y = 0; z = 1; } const l = sqrt((1 + w) * 2), a = min(1, sqrt(x * x + y * y + z * z)); w = (1 + w) / l; x /= l; y /= l; z /= l; const k = 1 + 0.10 * a; o[0] = k * (1 - 2 * (y * y + z * z)); o[1] = k * 2 * (x * y - z * w); o[2] = k * 2 * (x * z + y * w); o[3] = k * 2 * (x * y + z * w); o[4] = k * (1 - 2 * (x * x + z * z)); o[5] = k * 2 * (y * z - x * w); o[6] = k * 2 * (x * z - y * w); o[7] = k * 2 * (y * z + x * w); o[8] = k * (1 - 2 * (x * x + y * y)); }
+function halb(o, m) { let w = sqrt(max(0, 1 + m[0] + m[4] + m[8])) / 2, x, y, z; if (w > 1e-3) { x = (m[7] - m[5]) / (4 * w); y = (m[2] - m[6]) / (4 * w); z = (m[3] - m[1]) / (4 * w); } else { x = 0; y = 0; z = 1; } { const g = sqrt(w * w + x * x + y * y + z * z) || 1; w /= g; x /= g; y /= g; z /= g; } const l = sqrt((1 + w) * 2), a = min(1, sqrt(x * x + y * y + z * z)); w = (1 + w) / l; x /= l; y /= l; z /= l; const k = 1 + 0.10 * a; o[0] = k * (1 - 2 * (y * y + z * z)); o[1] = k * 2 * (x * y - z * w); o[2] = k * 2 * (x * z + y * w); o[3] = k * 2 * (x * y + z * w); o[4] = k * (1 - 2 * (x * x + z * z)); o[5] = k * 2 * (y * z - x * w); o[6] = k * 2 * (x * z - y * w); o[7] = k * 2 * (y * z + x * w); o[8] = k * (1 - 2 * (x * x + y * y)); }
 /** Verdrehung von B gegenüber A um die lokale Achse u, -PI..PI */
 function dreh(A, i, Bm, j, u) { const q = (r, c) => A[i + r] * Bm[j + c] + A[i + 3 + r] * Bm[j + 3 + c] + A[i + 6 + r] * Bm[j + 6 + c]; const w = 1 + q(0, 0) + q(1, 1) + q(2, 2), x = q(2, 1) - q(1, 2), y = q(0, 2) - q(2, 0), z = q(1, 0) - q(0, 1); return 2 * atan2((x * u[0] + y * u[1] + z * u[2]) , w) * 1; }
 for (const s of ['L', 'R']) { const r = (a, b) => { const i = B[a + s] * 3, j = B[b + s] * 3, v = [REST_[j] - REST_[i], REST_[j + 1] - REST_[i + 1], REST_[j + 2] - REST_[i + 2]], l = hypot(...v); return v.map((q) => q / l); }; RD[s] = r('arm', 'fore'); RU[s] = r('fore', 'hand'); const sg = s === 'L' ? 1 : -1; const w = atan2(-RD[s][1], RD[s][0] * sg) * sg; RL0[s] = achse(new Float64Array(9), [0, 0, 1], w); }
