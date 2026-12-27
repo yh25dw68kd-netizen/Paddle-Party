@@ -24,7 +24,7 @@ export function baueStueck({ ctx, out, url, laut }) {
     setze(w) { soll = w.zustand !== 'aus'; /* läuft überall durch, auch im Spiel */ },
     takt() {
       const t = ctx.currentTime, an = soll && laut() > 0; if (an && !buf) { lade(); return; }
-      if (an && !akt) { akt = spiele(t + 0.05, pos, false); plan = naechster(pos, war); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(1, t, 0.35); aus = 0; }
+      if (an && !akt) { akt = spiele(t + 0.01, pos, false); plan = naechster(pos, war); g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(1, t, 0.03); /* sofort da, keine lange Einblendung */ aus = 0; }
       else if (an && aus) { aus = 0; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(1, t, 0.5); }
       else if (!an && akt && !aus) { aus = t + 2.4; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.45); }
       if (!akt) return; if (aus && t > aus) { pos = wo(t); try { akt.s.stop(); } catch { /* schon aus */ } akt = null; if (pos > 98 || pos < AB) pos = 26.5426; return; }

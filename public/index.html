@@ -13,6 +13,7 @@
 <link rel="preload" href="kern/assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="bild/start.jpg" media="(orientation:portrait)"><link rel="preload" as="image" href="bild/start-quer.jpg" media="(orientation:landscape)">
 <link rel="stylesheet" href="css/party.css">
+<script>/* wer schon beim Laden tippt, hat den Ton damit freigegeben */(()=>{const E=["touchend","click","keydown"],f=()=>{if(window.TONDA){for(const n of E)removeEventListener(n,f,true);return}try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;window.TONFRUEH||=new A({latencyHint:"interactive"});window.TONFRUEH.resume()}catch(e){}};for(const n of E)addEventListener(n,f,{capture:true,passive:true})})()</script>
 <script src="kern/js/daten.js"></script>
 <link rel="modulepreload" href="kern/vendor/three.core.min.js"><link rel="modulepreload" href="kern/vendor/three.module.js">
 </head>
