@@ -4,14 +4,14 @@ export let HX = 5; /** halbe Breite: 5 = Doppel, 3 = Single-Court */ export cons
 export const R = 0.0335, HZ = 10, LINIE = 6.95, G = 9.81, SUB = 4, DT = 1 / 60, H = DT / SUB;
 const KD = 0.0202, KL = 0.0367, AL = 0.55; const { sqrt, abs, min, max, sign } = Math; const hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c); // sqrt ist überall bitgleich, hypot nicht
 /** Tribünenfront seitlich und hinten: dahinter sitzt Publikum */
-export const TRX = 10.7, TRZ = 15.1; const tribH = (x, z) => 1.0 + max(max(0, abs(x) - TRX), max(0, abs(z) - TRZ)) * 0.5;
+export const TRX = 10.7, TRZ = 15.1;
 /** Tor neben dem Netz: Öffnung von der Netzmitte bis b, h hoch. Dasselbe Maß gilt für Metallrahmen, Gitterausschnitt, Ball und Spieler */ export const TOR = { b: 2, h: 2.1 };
 const tuer = (z, y) => { const a = abs(z); return (a > 0.17 || y > 1.10) && a < TOR.b - 0.10 && y < TOR.h - 0.04; };
 export const netzhoehe = (x) => 0.88 + 0.04 * min(1, abs(x) / HX);
 /** Glas- und Gitterhöhe an der Wand; d = Abstand zur Rückwand bei Seitenwänden, sonst -1 */
 export const wand = (d) => (d < 0 ? [3, 4] : d < 2 ? [3, 4] : d < 4 ? [2, 3] : [0, 3]);
-export const ball = () => ({ x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, s: 1, q: 1, raus: false, tot: false }); // q = -1: dieses Gerät sieht den Platz um 180° gedreht
-/** zersprungene Scheiben: Hier fliegt der Ball durch */ export const LOECHER = []; const loch = (x, z, y) => y < 3 && LOECHER.length > 0 && LOECHER.some((l) => (l.quer ? abs(x - l.x) < 0.95 && z * l.z > 0 : abs(z - l.z) < 0.95 && x * l.x > 0)); const kop = (a, b) => { a.x = b.x; a.y = b.y; a.z = b.z; a.vx = b.vx; a.vy = b.vy; a.vz = b.vz; a.wx = b.wx; a.wy = b.wy; a.wz = b.wz; a.s = b.s; a.q = b.q; a.raus = b.raus; a.tot = b.tot; a.git = b.git; return a; }; export const kopiere = kop;
+export const ball = () => ({ x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, s: 1, q: 1, hup: 0, raus: false, tot: false }); // q = -1: dieses Gerät sieht den Platz um 180° gedreht
+/** zersprungene Scheiben: Hier fliegt der Ball durch */ export const LOECHER = []; const loch = (x, z, y) => y < 3 && LOECHER.length > 0 && LOECHER.some((l) => (l.quer ? abs(x - l.x) < 0.95 && z * l.z > 0 : abs(z - l.z) < 0.95 && x * l.x > 0)); const kop = (a, b) => { a.x = b.x; a.y = b.y; a.z = b.z; a.vx = b.vx; a.vy = b.vy; a.vz = b.vz; a.wx = b.wx; a.wy = b.wy; a.wz = b.wz; a.s = b.s; a.q = b.q; a.hup = b.hup || 0; a.raus = b.raus; a.tot = b.tot; a.git = b.git; return a; }; export const kopiere = kop;
 const rnd = (b) => { b.s = (Math.imul(b.s ^ (b.s >>> 15), 1 | b.s) + 0x6d2b79f5) >>> 0; return ((b.s ^ (b.s >>> 14)) >>> 0) / 4294967296; };
 /** Abprall an Ebene mit Normale n: e Rückprall, mu Reibung */
 function prall(b, nx, ny, nz, e, mu) {
@@ -32,10 +32,10 @@ export function teil(b, h, ev, frei) {
   if (w > 1 && v > 0.5) { const S = R * w / v, C = KL * v * (S / (2 * S + 1)) / w * 1; ax += C * (b.wy * b.vz - b.wz * b.vy); ay += C * (b.wz * b.vx - b.wx * b.vz); az += C * (b.wx * b.vy - b.wy * b.vx); }
   b.vx += ax * h; b.vy += ay * h; b.vz += az * h; const x0 = b.x, z0 = b.z, y0 = b.y; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h; const d = 1 - 0.12 * h; b.wx *= d; b.wy *= d; b.wz *= d; if (frei) return;
   if (!b.raus && (z0 > 0) !== (b.z > 0)) { const y = y0 + (b.y - y0) * abs(z0 / (z0 - b.z)), n = netzhoehe(b.x); if (y < n + R && abs(b.x) < HX) { if (y > n - 0.035) { b.vz *= 0.62; b.vy = abs(b.vy) * 0.25 + 1.1 + rnd(b) * 0.9; b.vx = b.vx * 0.8 + (rnd(b) - 0.5) * 1.2 * b.q; b.wx *= 0.3; b.y = n + R * 1.2; ev?.('kante', v); } else { b.z = z0 > 0 ? R * 1.5 : -R * 1.5; b.vz = -b.vz * 0.07; b.vx *= 0.25; b.vy *= 0.3; b.wx = b.wy = b.wz = 0; ev?.('netz', v); } } }
-  if (b.y < R && b.vy < 0) { const s = prall(b, 0, 1, 0, max(0.56, 0.79 - 0.0092 * -b.vy), b.raus ? 0.7 : 0.52); b.y = R; if (s > 0.35) ev?.('boden', s); else b.vy = 0; if (s < 1.2) { b.vx *= 0.96; b.vz *= 0.96; } }
+  if (b.y < R && b.vy < 0) { const s = prall(b, 0, 1, 0, max(0.56, 0.79 - 0.0092 * -b.vy) + (b.hup || 0), b.raus ? 0.7 : 0.52); b.hup = 0; b.y = R; /* weit draußen: Ball kommt dort am Boden auf und verliert Schwung */ const weit = b.raus && (abs(b.x) > TRX || abs(b.z) > TRZ); if (weit) { b.vx *= 0.6; b.vz *= 0.6; } if (s > 0.35) ev?.(weit ? 'publikum' : 'boden', s); else b.vy = 0; if (s < 1.2) { b.vx *= 0.96; b.vz *= 0.96; } }
   if (b.raus) { // draußen: zurück über die Wand, von außen ans Gitter oder ins Publikum
     if (abs(b.x) < HX && abs(b.z) < HZ) { const seit = abs(x0) >= HX, m = seit ? wand(HZ - abs(b.z))[1] : 4; if (b.y > m || (seit && tuer(b.z, b.y))) { b.raus = false; ev?.('rein', v); } else if (seit) { b.x = sign(x0) * (HX + R); b.vx *= -0.4; ev?.('aussen', v); } else { b.z = sign(z0) * (HZ + R); b.vz *= -0.4; ev?.('aussen', v); } }
-    else if ((abs(b.x) > TRX || abs(b.z) > TRZ) && b.y < tribH(b.x, b.z)) { b.vx = b.vy = b.vz = 0; b.tot = true; ev?.('publikum', v); } return; }
+    return; }
   if (abs(b.x) > HX - R && b.vx * b.x > 0) { const [g, m] = wand(HZ - abs(b.z)), n = -sign(b.x); if (b.y < m && !tuer(b.z, b.y) && !(abs(b.x) > HX - R && abs(b.z) > 6 && loch(b.x, b.z, b.y))) { const gl = b.y < g; if (gl) { const s = prall(b, n, 0, 0, max(0.62, 0.82 - 0.008 * abs(b.vx)), 0.2); b.x = (HX - R) * -n; ev?.('glas', s); } else { const s = gitter(b, n, 0); b.x = (HX - R) * -n; ev?.('gitter', s); } } else if (abs(b.x) > HX + R) { b.raus = true; ev?.('raus', v); } }
   if (abs(b.z) > HZ - R && b.vz * b.z > 0) { const [g, m] = wand(-1), n = -sign(b.z); if (b.y < m && !(HZ - abs(b.z) < HX - abs(b.x) && loch(b.x, b.z, b.y))) { const gl = b.y < g; if (gl) { const s = prall(b, 0, 0, n, max(0.62, 0.82 - 0.008 * abs(b.vz)), 0.2); b.z = (HZ - R) * -n; ev?.('glas', s); } else { const s = gitter(b, 0, n); b.z = (HZ - R) * -n; ev?.('gitter', s); } } else if (abs(b.z) > HZ + R) { b.raus = true; ev?.('raus', v); } }
 }
@@ -71,6 +71,12 @@ export function ueberGlas(p, zx, zz, wand_, S) {
 export function vonDraussen(p, zx, zz, T0 = 1.1) {
   let ok = 0, tot = false; const ev = (art) => { if (art === 'rein') ok = 1; else if (art === 'boden') tot = true; else if (art === 'aussen' || art === 'publikum' || art === 'gitter' || art === 'glas' || art === 'netz') { ok = -1; tot = true; } };
   for (let T = T0; T < 3.7; T *= 1.09) { const v = loese(p, zx, zz, T, { top: -10 }, 0.35); kop(pg, p); pg.raus = true; pg.tot = false; pg.vx = v.vx; pg.vy = v.vy; pg.vz = v.vz; pg.wx = v.wx; pg.wy = v.wy; pg.wz = v.wz; ok = 0; tot = false; let i = 0; for (; i < 900 && !tot; i++) teil(pg, H, ev); if (ok === 1 && pg.z * zz > 0 && abs(pg.x) < HX) return v; } return null;
+}
+/** Smash aus Netznähe: mit viel Topspin steil auf den Boden, dann springt der Ball hinter den Gegnern übers Gitter. richt = seitliche Richtung -1..1. hup = wie viel höher er durch den Drall abspringt (so wenig wie nötig) */
+export function hintenHinaus(p, S, richt, wucht, zufall = Math.random) {
+  const HB = HX - 0.5, L = []; for (const zz of [1.7, 2.2, 2.8, 3.5, 4.3]) for (const V of [22, 25, 28 + 4 * wucht]) for (const hup of [0, 0.08, 0.16, 0.24, 0.32]) L.push([zz, V, hup, hup * 6 + zufall() * 0.7]); L.sort((a, c) => a[3] - c[3]);
+  for (const ri of [richt, richt * 0.35, -p.x * 0.12]) for (const [zz, V, hup] of L) { const zx = max(-HB, min(HB, p.x + ri * (1.0 + zz * 0.28))), d = hypot(zx - p.x, p.y, -S * zz - p.z), v = loese(p, zx, -S * zz, d / V, { top: 260 }, 0.08); if (v.T > d / V * 1.4) continue; kop(pg, p); pg.raus = false; pg.hup = hup; pg.vx = v.vx; pg.vy = v.vy; pg.vz = v.vz; pg.wx = v.wx; pg.wy = v.wy; pg.wz = v.wz; let bo = 0, gut = false, ende = false; const ev = (art) => { if (art === 'boden' && ++bo > 1) ende = true; else if (art === 'raus') { gut = bo === 1 && abs(pg.z) > HZ && pg.z * S < 0; ende = true; } else if (art !== 'boden') ende = true; }; for (let i = 0; i < 700 && !ende; i++) teil(pg, H, ev); if (gut) return { ...v, hup }; }
+  return null;
 }
 /** Smash, der nach einem Aufsprung über Glas oder Gitter aus dem Käfig fliegt. seite: gewünschte Richtung -1/0/1. null, wenn der Ball dafür zu tief oder zu weit weg ist */
 export function ausDemKaefig(p, S, seite, wucht, zufall = Math.random) {

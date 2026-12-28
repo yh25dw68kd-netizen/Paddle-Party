@@ -4,7 +4,7 @@ import { clamp, lerp, wink, ss } from './util.js';
 import { Rig, B, P, NP, NB, ZUS, REST, eul, ortho } from './rig.js';
 import { AKT, hub } from './posen.js'; import { gang, seitschritt } from './gang.js'; const GK = new Float64Array(13);
 const { sin, cos, sqrt, abs, min, max, PI, hypot, exp, floor, atan2 } = Math; const TAU = PI * 2;
-export const ZEILEN = 36, BREIT = (NB + ZUS) * 4, FB = 31;
+export const ZEILEN = 48, BREIT = (NB + ZUS) * 4, FB = 31;
 let NETZ = null; export const knochen = { daten: new Float32Array(BREIT * ZEILEN * 4), tex: null }, farben = { daten: new Float32Array(FB * ZEILEN * 4), tex: null };
 const dt9 = new Float64Array(9);
 export async function ladeFigur(j) {
