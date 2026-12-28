@@ -3,9 +3,9 @@
 import { clamp, lerp, ss } from '../kern/js/kern.js';
 const { sin, cos, PI, abs, hypot, max, min, random, atan2, exp } = Math; const z = (a, b) => a + random() * (b - a), aus = (l) => l[(random() * l.length) | 0]; const wk = (a, b) => { let d = (b - a) % (2 * PI); return d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d; };
 export const TZ = 0.95; const HAND = ['trink', 'ohr', 'tipp', 'tuch', 'red'];
-/** Stühle eines Courts: s = Seite (-1 links, 1 rechts), je Team zwei; Blick nach außen zum Nachbarcourt */
-export const stuhl = (hx, s, team, i) => ({ x: s * (hx + 1.30), z: (team ? -1 : 1) * (4.1 + 1.15 * i), rot: s * PI / 2 });
-export const rucksack = (hx, s, team, i) => ({ x: s * (hx + 1.05), z: (team ? -1 : 1) * (4.1 + 1.15 * i + 0.56), rot: s * PI / 2 });
+/** Anordnungen neben den Courts */ export const VARIANTEN = 9, varianteVon = (k, r) => (((k * 7 + r * 13) % VARIANTEN) + VARIANTEN) % VARIANTEN;
+/** Sessel eines Courts: s = Seite (-1 links, 1 rechts), je Team zwei. Sie schauen zum eigenen Court, stehen aber nie genau: 5 bis 50 cm verschoben, bis 30 Grad verdreht, ohne sich zu berühren. v = Variante */
+const SES = new Map(); export function stuhl(hx, s, team, i, v = 0) { const key = hx + '/' + v; let P = SES.get(key); if (!P) { let h = hx * 131 + v * 7877 + 91; const r = () => { h = (h * 16807 + 12345) % 2147483647; return h / 2147483647; }; for (let k = 0; k < 5; k++) r(); P = []; for (const t of [0, 1]) for (let j = 0; j < 2; j++) { let p; for (let n = 0; n < 60; n++) { const w = r() * 2 * PI, d = 0.05 + r() * 0.45; p = { x: clamp(hx + 1.42 + sin(w) * d, hx + 1.02, hx + 1.95), z: (t ? -1 : 1) * (4.25 + 1.20 * j + cos(w) * d), dr: (r() * 2 - 1) * PI / 6 }; if (P.every((q) => hypot(q.x - p.x, q.z - p.z) > 0.78)) break; } P.push(p); } SES.set(key, P); } const p = P[team * 2 + i]; return { x: s * p.x, z: p.z, rot: -s * PI / 2 + p.dr }; }
 
 /** Der Käfig, zu dem ein Punkt gehört, in eigenen Courtkoordinaten: Die Courts stehen im Raster 14 × 26 m, schmal (3) und breit (5) wechseln sich ab */
 const RX = 14, RZ = 26, kaefig = (hx, x, zz) => { const k = Math.round(x / RX), r = Math.round(zz / RZ); return { x: k * RX, z: r * RZ, H: k & 1 ? 8 - hx : hx, fremd: k !== 0 || r !== 0 }; }, drinIn = (c, x, zz) => abs(x - c.x) < c.H && abs(zz - c.z) < 10;
@@ -43,13 +43,13 @@ export class Person {
 }
 /** Alle Leute eines Courts. o: {hx, s (Seite der Stühle), P (Personen), team(i), fremd: Mitte des Nachbarcourts als x} */
 export class Truppe {
-  constructor(hx, s) { this.hx = hx; this.s = s; this.P = []; this.art = null; this.gr = null; }
+  constructor(hx, s, v = 0) { this.hx = hx; this.s = s; this.v = v; this.P = []; this.art = null; this.gr = null; }
   /** Vorausschauend ausweichen wie im echten Leben: Wer sich gleich zu nahe käme, geht früh einen kleinen Bogen, beide zur selben Seite. Stühle und Rucksäcke umgeht man genauso */
   meide(p, zx, zz, v) {
     const l = hypot(zx, zz) || 1e-4, ux = zx / l, uz = zz / l; let q = 0, br = 0; const vx = hypot(p.vx, p.vz) > 0.2 ? p.vx : zx, vz = hypot(p.vx, p.vz) > 0.2 ? p.vz : zz;
     const um = (ox, oz, ovx, ovz, r, fest) => { const dx = ox - p.px, dz = oz - p.pz, d = hypot(dx, dz); if (d > 4.2 || d < 1e-3) return; const rx = vx - ovx, rz = vz - ovz, rr = rx * rx + rz * rz; if (rr < 0.03) { if (d < r + 0.15) q -= Math.sign(dx * uz - dz * ux || 1) * 0.5; return; } const t = clamp((dx * rx + dz * rz) / rr, 0, 2.6); if (t <= 0) return; const mx = dx - rx * t, mz = dz - rz * t, m = hypot(mx, mz); if (m > r) return; /* seitlich: positiv = Hindernis liegt rechts vom Weg */ const seit = mx * uz - mz * ux, w = (1 - m / r) * (1 - t / 2.6) ** 0.8 * (fest ? 1.5 : 1.15); q -= (abs(seit) < 0.09 ? 1 : Math.sign(seit)) * w; if (!fest && t < 0.9 && dx * ux + dz * uz > 0 && m < r * 0.6) br = max(br, (1 - t / 0.9) * 0.55); };
     for (const o of this.leute?.() || this.P) { if (o === p) continue; const sitz = o.act?.sitz > 0.4; um(o.px, o.pz, o.vx || 0, o.vz || 0, sitz ? 0.72 : 0.86, false); }
-    if (abs(p.x) > this.hx) { for (const t of [0, 1]) for (let i = 0; i < 2; i++) { const c = stuhl(this.hx, this.s, t, i), r = rucksack(this.hx, this.s, t, i); if (!(p.platz && abs(p.platz.z - c.z) < 0.2 && abs(p.platz.x - c.x) < 0.2 && p.sitzt)) um(c.x, c.z, 0, 0, 0.62, true); um(r.x, r.z, 0, 0, 0.45, true); } }
+    if (abs(p.x) > this.hx) { for (const t of [0, 1]) for (let i = 0; i < 2; i++) { const c = stuhl(this.hx, this.s, t, i, this.v); if (!(p.platz && abs(p.platz.z - c.z) < 0.2 && abs(p.platz.x - c.x) < 0.2 && p.sitzt)) um(c.x, c.z, 0, 0, 0.62, true); } }
     { const w = p.weg[0]; if (w?.[2]) { const e = ss(0.5, 2.2, hypot(w[0] - p.x, w[1] - p.z)); q *= 0.25 + 0.75 * e; br *= 0.4 + 0.6 * e; } } /* in der Tür geht es der Reihe nach, nicht zur Seite */
     q = clamp(q, -1.15, 1.15); const c = cos(q), si = sin(q), k = (1 - br) * (1 - 0.18 * abs(q)); return [(zx * c + zz * si) * k, (zz * c - zx * si) * k];
   }
@@ -68,7 +68,7 @@ export class Truppe {
   }
   /** auf der anderen Seite hinaus und den Gang entlang davon */
   fort(p, i) { const H = this.hx, s = -this.s, S = p.z < 0 ? -1 : 1, W = []; if (abs(p.x) < H && abs(p.z) < 10) W.push([s * (H - 0.75), S * TZ, 1], [s * (H + 0.75), S * TZ, 1]); else if (p.x * s < 0) W.push([-s * (H + 2.4), 12.2], [s * (H + 1.4), 12.8]); W.push([s * (H + 2.6 + (i % 2) * 0.9), 5 + i], [s * (H + 3.0 + (i % 2) * 0.9), 13], [s * (H + 3.4 + (i % 2) * 0.9), 22 + i]); p.geh(W, z(2.5, 3.1)); }
-  zumStuhl(p, tempo = z(1.15, 1.6)) { const c = p.platz, x = c.x + sin(c.rot) * 0.52; p.geh(this.weg(p, x, c.z), tempo); p.sitzt = true; }
+  zumStuhl(p, tempo = z(1.15, 1.6)) { const c = p.platz, x = c.x + sin(c.rot) * 0.52; p.geh(this.weg(p, x, c.z + cos(c.rot) * 0.52), tempo); p.sitzt = true; }
   frei(q) { return q && !q.mit && q.istDa; }
   /** Alle raus zu den Rucksäcken, dort macht jeder etwas anderes */
   raus(versatz = 0.5, ort = null) { this.art = 'pause'; this.gr = null; this.kreis = ort && this.P.length > 1 ? this.neuerKreis(ort) : null; this.P.forEach((p, i) => { p.an = true; p.mit = null; p.gruesst = false; p.zB = p.schl = null; p.lass(); p.wart = i * versatz * random(); p.ruhe = 0; p.nr = 0; p.dreh = null; }); }
@@ -110,7 +110,7 @@ export class Truppe {
   weiter(p) {
     const P = this.P, H = this.hx, s = this.s; if (p.sitzt && p.act.sitz > 0.9) { // im Sitzen
       const nb = P.find((q) => q !== p && q.sitzt && q.act.sitz > 0.8 && abs(q.z - p.z) < 1.6); p.vor = random() < 0.4 ? z(0.4, 1) : z(0, 0.25); p.nr++; if (p.nr > 4 && random() < 0.35) { p.sitzt = false; p.nr = 0; p.ruhe = 0.4; return; }
-      const w = random(); p.blick = null; if (nb && w < 0.38) { const d = z(5, 11); p.tu('red', d); p.laut = 1; p.blick = nb; nb.blick = p; if (!nb.tat) { nb.tu(random() < 0.4 ? 'red' : 'trink', d * 0.8); nb.laut = 0.25; nb.ruhe = max(nb.ruhe, d * 0.8); } p.ruhe = d; } else if (w < 0.58) { p.tu('trink', aus([4.2, 8.4])); p.ruhe = p.tatD + z(0.5, 2); } else if (w < 0.72) { p.tu('tipp', z(6, 14)); p.vor = 0.5; p.ruhe = p.tatD + 0.8; } else if (w < 0.84) { p.tu('tuch', z(2.6, 4.5)); p.ruhe = p.tatD + 1; } else { p.blick = { x: s * (H + 14), y: 1, z: z(-7, 7) }; p.ruhe = z(3, 7); } return;
+      const w = random(); p.blick = null; if (nb && w < 0.38) { const d = z(5, 11); p.tu('red', d); p.laut = 1; p.blick = nb; nb.blick = p; if (!nb.tat) { nb.tu(random() < 0.4 ? 'red' : 'trink', d * 0.8); nb.laut = 0.25; nb.ruhe = max(nb.ruhe, d * 0.8); } p.ruhe = d; } else if (w < 0.58) { p.tu('trink', aus([4.2, 8.4])); p.ruhe = p.tatD + z(0.5, 2); } else if (w < 0.72) { p.tu('tipp', z(6, 14)); p.vor = 0.5; p.ruhe = p.tatD + 0.8; } else if (w < 0.84) { p.tu('tuch', z(2.6, 4.5)); p.ruhe = p.tatD + 1; } else { p.blick = { x: 0, y: 1, z: z(-7, 7) }; p.ruhe = z(3, 7); } return;
     }
     const w = random(), n = p.nr++; p.blick = null; if (n === 0 || w < 0.30) { this.zumStuhl(p); if (n === 0 && random() < 0.55) { p.sitzt = random() < 0.6; } p.ruhe = 0.3; p.nach = n === 0 ? aus(['trink', 'tuch', 'trink']) : null; return; }
     const q = aus(P.filter((x) => x !== p && this.frei(x) && !x.sitzt && x.art !== 'weg')); if (q && w < 0.62) { const mx = s * (H + z(2.2, 3.4)), mz = z(-3.2, 3.2), d = z(8, 18); p.mit = q; q.mit = p; p.geh(this.weg(p, mx, mz - 0.52), 1.3); q.geh(this.weg(q, mx + z(-0.2, 0.2), mz + 0.52), 1.3); p.redT = q.redT = d; p.ruhe = q.ruhe = d + 8; p.dranT = 0; return; }
